@@ -1,0 +1,46 @@
+name: Publish Logseq Plugin Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Package plugin zip for Logseq Marketplace
+        run: |
+          zip -r logseq-lds-scripture-linker.zip \
+            package.json \
+            index.html \
+            index.js \
+            scripture-parser.js \
+            icon.svg \
+            README.md \
+            LICENSE \
+            node_modules/@logseq/libs/dist/lsplugin.user.js
+
+      - name: Create GitHub Release and upload Marketplace zip
+        uses: softprops/action-gh-release@v2
+        with:
+          files: logseq-lds-scripture-linker.zip
+          generate_release_notes: true
