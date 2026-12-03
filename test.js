@@ -1,7 +1,9 @@
 const assert = require("assert");
 const {
   BOOKS,
+  UUID_REGEX,
   buildGospelLibraryUrl,
+  parseGospelLibraryUrl,
   parseReference,
   linkScripturesInText,
   unlinkScripturesInText,
@@ -102,14 +104,135 @@ const basicCases = [
 
 for (const tc of basicCases) {
   runTest(tc.name, () => {
-    const res = linkScripturesInText(tc.input);
+    const res = linkScripturesInText(tc.input, { triggerMode: "all" });
     assert.strictEqual(res.text, tc.expected);
     // Verify idempotency on every linked output
-    const second = linkScripturesInText(res.text);
+    const second = linkScripturesInText(res.text, { triggerMode: "all" });
     assert.strictEqual(second.changed, false, `Expected idempotency for: ${tc.name}`);
     assert.strictEqual(second.text, res.text);
   });
 }
+
+// 1b. Default triggerMode: "brackets" (zero false positives)
+runTest("Default triggerMode ('brackets') leaves bare text untouched and links [[...]] refs", () => {
+  const bareFalsePositives = [
+    "My favorite song 2:30 long.",
+    "The ratio of numbers 1:2 is fine.",
+    "Meeting with Mark 3:15 tomorrow.",
+    "ex 1:2 ratio.",
+    "Job 5:30pm interview.",
+    "Unbracketed 1 Nephi 3:7 in plain prose."
+  ];
+  for (const input of bareFalsePositives) {
+    const res = linkScripturesInText(input);
+    assert.strictEqual(res.changed, false, `Should not auto-link bare text in brackets mode: ${input}`);
+    assert.strictEqual(res.text, input);
+    assert.deepStrictEqual(res.replacedPages, []);
+  }
+
+  const bracketed =
+    "Compare [[1 Ne. 3:7]], [[Mark 3:15]], [[Moroni 10:3-5]], [[Alma 32:21, 27]], [[Alma 32:21-33:1]], [[Official Declaration 1]], and [[Articles of Faith 4]].";
+  const res = linkScripturesInText(bracketed);
+  assert.strictEqual(
+    res.text,
+    "Compare [[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7), " +
+      "[[Mark 3:15]] [📖](https://www.churchofjesuschrist.org/study/scriptures/nt/mark/3?lang=eng&id=p15#p15), " +
+      "[[Moroni 10:3-5]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/moro/10?lang=eng&id=p3-p5#p3), " +
+      "[[Alma 32:21, 27]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/alma/32?lang=eng&id=p21,p27#p21), " +
+      "[[Alma 32:21-33:1]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/alma/32?lang=eng&id=p21#p21), " +
+      "[[Official Declaration 1]] [📖](https://www.churchofjesuschrist.org/study/scriptures/dc-testament/od/1?lang=eng), and " +
+      "[[Articles of Faith 1:4]] [📖](https://www.churchofjesuschrist.org/study/scriptures/pgp/a-of-f/1?lang=eng&id=p4#p4)."
+  );
+  assert.deepStrictEqual(res.replacedPages, [
+    { rawTarget: "1 Ne. 3:7", newTarget: "1 Nephi 3:7" },
+    { rawTarget: "Articles of Faith 4", newTarget: "Articles of Faith 1:4" }
+  ]);
+  assert.strictEqual(linkScripturesInText(res.text).changed, false);
+});
+
+runTest("triggerMode 'brackets' works with direct linkStyle, nodePrefix, and nodeGranularity='chapter'", () => {
+  const direct = linkScripturesInText("Read [[1 Ne. 3:7]].", { linkStyle: "direct", triggerMode: "brackets" });
+  assert.strictEqual(
+    direct.text,
+    "Read [1 Nephi 3:7](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
+  );
+  assert.deepStrictEqual(direct.replacedPages, [{ rawTarget: "1 Ne. 3:7", newTarget: null }]);
+
+  const prefixed = linkScripturesInText("See [[Scriptures/1 Nephi 3:7]].", {
+    nodePrefix: "Scriptures/",
+    triggerMode: "brackets"
+  });
+  assert.strictEqual(
+    prefixed.text,
+    "See [[Scriptures/1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
+  );
+  assert.deepStrictEqual(prefixed.replacedPages, []);
+
+  const chapGran = linkScripturesInText("See [[1 Nephi 3:7]].", {
+    nodeGranularity: "chapter",
+    triggerMode: "brackets"
+  });
+  assert.strictEqual(
+    chapGran.text,
+    "See [[1 Nephi 3]]:7 [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
+  );
+  assert.deepStrictEqual(chapGran.replacedPages, [{ rawTarget: "1 Nephi 3:7", newTarget: "1 Nephi 3" }]);
+});
+
+// 1c. triggerMode: "smart" and Layer 1 false-positive guards
+runTest("triggerMode ('smart') auto-links unambiguous refs while guarding ambiguous names", () => {
+  // Ambiguous names without second clue stay untouched
+  for (const input of [
+    "Mark 3:15 works for me.",
+    "The ratio of numbers 1:2 is fine.",
+    "ex 1:2 ratio",
+    "My favorite song 2:30 long"
+  ]) {
+    const res = linkScripturesInText(input, { triggerMode: "smart" });
+    assert.strictEqual(res.changed, false, `Smart mode should skip ambiguous: ${input}`);
+  }
+
+  // Unambiguous names link automatically
+  const unambig = linkScripturesInText("See 1 Nephi 3:7 and D&C 88:118.", { triggerMode: "smart" });
+  assert.strictEqual(unambig.count, 2);
+
+  // Ambiguous names WITH a second clue link automatically
+  const periodClue = linkScripturesInText("Read Matt. 5:48.", { triggerMode: "smart" });
+  assert.strictEqual(periodClue.count, 1);
+
+  const rangeClue = linkScripturesInText("Read John 3:16-17.", { triggerMode: "smart" });
+  assert.strictEqual(rangeClue.count, 1);
+
+  const blockClue = linkScripturesInText("Compare Alma 32:21 and Mark 3:15.", { triggerMode: "smart" });
+  assert.strictEqual(blockClue.count, 2);
+
+  const bracketClue = linkScripturesInText("Study [[Mark 3:15]].", { triggerMode: "smart" });
+  assert.strictEqual(bracketClue.count, 1);
+});
+
+runTest("Layer 1 false-positive guards reject clock times, zero-padded verses, timestamps, and word boundaries", () => {
+  const nonRefs = [
+    "Job 5:30pm interview",
+    "Job 5:30 pm interview",
+    "Mark 3:15 a.m. meeting",
+    "Mark 3:05 alarm",
+    "Job 3:00 sharp",
+    "Acts 1:23:45 timestamp",
+    "1 Nephi 3:7a note",
+    "1 Nephi 3:10-5 reversed"
+  ];
+  for (const input of nonRefs) {
+    const res = linkScripturesInText(input, { triggerMode: "all" });
+    assert.strictEqual(res.changed, false, `Layer 1 should reject: ${input}`);
+  }
+});
+
+runTest("scripture-link:: false opts out a block from linking", () => {
+  const input = "1 Nephi 3:7 and [[1 Ne. 3:7]]\nscripture-link:: false";
+  const res = linkScripturesInText(input, { triggerMode: "all" });
+  assert.strictEqual(res.changed, false);
+  assert.strictEqual(res.text, input);
+});
 
 // 2. Chapter & bounds validation
 runTest("Chapter/article bounds validation prevents 404 false positives", () => {
@@ -123,7 +246,7 @@ runTest("Chapter/article bounds validation prevents 404 false positives", () => 
   ];
   // Obadiah only has 1 chapter, so Obadiah 2:1 must not link; Mark has 16; 1 Nephi has 22; OD has 2; AoF has 13
   for (const input of ["Mark 20:15", "1 Nephi 99:1", "Obadiah 2:1", "Official Declaration 3", "Articles of Faith 14", "AF 4"]) {
-    const res = linkScripturesInText(input);
+    const res = linkScripturesInText(input, { triggerMode: "all" });
     assert.strictEqual(res.changed, false, `Should not link invalid reference: ${input}`);
     assert.strictEqual(res.text, input);
   }
@@ -152,30 +275,37 @@ runTest("Protected contexts are never corrupted", () => {
     "Actual note: [[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
   ].join("\n");
 
-  const res = linkScripturesInText(input);
+  const res = linkScripturesInText(input, { triggerMode: "all" });
   assert.strictEqual(res.text, expected);
   assert.strictEqual(res.count, 1);
-  assert.strictEqual(linkScripturesInText(res.text).changed, false);
+  assert.strictEqual(linkScripturesInText(res.text, { triggerMode: "all" }).changed, false);
 });
 
 // 4. Formatting options & URL structure
 runTest("Direct linkStyle, lang='spa', and useAppProtocol=true with #pX preserved", () => {
   const directRes = linkScripturesInText("See 1 Ne. 3:7 for Nephi's example.", {
     linkStyle: "direct",
-    lang: "spa"
+    lang: "spa",
+    triggerMode: "all"
   });
   assert.strictEqual(
     directRes.text,
     "See [1 Nephi 3:7](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=spa&id=p7#p7) for Nephi's example."
   );
-  assert.strictEqual(linkScripturesInText(directRes.text, { linkStyle: "direct", lang: "spa" }).changed, false);
+  assert.strictEqual(
+    linkScripturesInText(directRes.text, { linkStyle: "direct", lang: "spa", triggerMode: "all" }).changed,
+    false
+  );
 
-  const appRes = linkScripturesInText("Moroni 10:3-5", { useAppProtocol: true });
+  const appRes = linkScripturesInText("Moroni 10:3-5", { useAppProtocol: true, triggerMode: "all" });
   assert.strictEqual(
     appRes.text,
     "[[Moroni 10:3-5]] [📖](gospellibrary://content/scriptures/bofm/moro/10?id=p3-p5#p3)"
   );
-  assert.strictEqual(linkScripturesInText(appRes.text, { useAppProtocol: true }).changed, false);
+  assert.strictEqual(
+    linkScripturesInText(appRes.text, { useAppProtocol: true, triggerMode: "all" }).changed,
+    false
+  );
 
   // Verify #pX presence on verse URLs and absence on chapter-only / OD URLs
   const verseUrl = buildGospelLibraryUrl(BOOKS[0], "3", "7", "eng", false);
@@ -186,17 +316,24 @@ runTest("Direct linkStyle, lang='spa', and useAppProtocol=true with #pX preserve
 });
 
 runTest("nodePrefix ('Scriptures/') and nodeGranularity ('chapter') with idempotency", () => {
-  const prefixRes = linkScripturesInText("Read 1 Nephi 3:7.", { nodePrefix: "Scriptures/" });
+  const prefixRes = linkScripturesInText("Read 1 Nephi 3:7.", {
+    nodePrefix: "Scriptures/",
+    triggerMode: "all"
+  });
   assert.strictEqual(
     prefixRes.text,
     "Read [[Scriptures/1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
   );
-  assert.strictEqual(linkScripturesInText(prefixRes.text, { nodePrefix: "Scriptures/" }).changed, false);
+  assert.strictEqual(
+    linkScripturesInText(prefixRes.text, { nodePrefix: "Scriptures/", triggerMode: "all" }).changed,
+    false
+  );
 
   const chapGranRes = linkScripturesInText("Read 1 Nephi 3:7 and Alma 32:21-33:1.", {
     nodePrefix: "Scriptures/",
     nodeGranularity: "chapter",
-    linkChaptersOnly: true
+    linkChaptersOnly: true,
+    triggerMode: "all"
   });
   assert.strictEqual(
     chapGranRes.text,
@@ -206,14 +343,18 @@ runTest("nodePrefix ('Scriptures/') and nodeGranularity ('chapter') with idempot
     linkScripturesInText(chapGranRes.text, {
       nodePrefix: "Scriptures/",
       nodeGranularity: "chapter",
-      linkChaptersOnly: true
+      linkChaptersOnly: true,
+      triggerMode: "all"
     }).changed,
     false
   );
 });
 
 runTest("linkChaptersOnly links Alma 32 but skips ambiguous 'Ex 2'", () => {
-  const res = linkScripturesInText("Study Alma 32 and skip Ex 2.", { linkChaptersOnly: true });
+  const res = linkScripturesInText("Study Alma 32 and skip Ex 2.", {
+    linkChaptersOnly: true,
+    triggerMode: "all"
+  });
   assert.strictEqual(
     res.text,
     "Study [[Alma 32]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/alma/32?lang=eng) and skip Ex 2."
@@ -281,6 +422,25 @@ runTest("reformatScripturesInText converts hybrid -> direct with new language an
   assert.strictEqual(
     backToHybrid.text,
     "Read [[Scriptures/1 Nephi 3:7]] [🔗](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=por&id=p7#p7) and `1 Nephi 3:7`."
+  );
+});
+
+runTest("DB UUID wikilinks reconstruct canonical scripture text from URL on unlink and reformat", () => {
+  const uuidHybrid =
+    "Promise in [[6b0f79e6-6a14-4d41-9521-3fd8bdf1f196]] [📖](https://www.churchofjesuschrist.org/study/scriptures/ot/micah/7?lang=eng&id=p18-p20#p18).";
+  assert.strictEqual(UUID_REGEX.test("6b0f79e6-6a14-4d41-9521-3fd8bdf1f196"), true);
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/ot/micah/7?lang=eng&id=p18-p20#p18"),
+    "Micah 7:18-20"
+  );
+
+  const unlinked = unlinkScripturesInText(uuidHybrid);
+  assert.strictEqual(unlinked.text, "Promise in Micah 7:18-20.");
+
+  const reformatted = reformatScripturesInText(uuidHybrid, { linkStyle: "direct", lang: "spa" });
+  assert.strictEqual(
+    reformatted.text,
+    "Promise in [Micah 7:18-20](https://www.churchofjesuschrist.org/study/scriptures/ot/micah/7?lang=spa&id=p18-p20#p18)."
   );
 });
 

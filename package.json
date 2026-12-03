@@ -19,7 +19,7 @@
     "zettelkasten"
   ],
   "scripts": {
-    "test": "node test.js"
+    "test": "node test.js && node test-plugin.js"
   },
   "logseq": {
     "id": "logseq-lds-scripture-linker",
@@ -27,6 +27,6 @@
     "effect": true
   },
   "dependencies": {
-    "@logseq/libs": "^0.0.17"
+    "@logseq/libs": "^0.3.6"
   }
 }
