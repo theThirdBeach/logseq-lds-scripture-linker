@@ -1,6 +1,6 @@
 # Gospel Library Scripture Auto-Linker for Logseq
 
-Automatically transforms Latter-day Saint (LDS) scripture references across all 5 Standard Works into **Logseq Zettelkasten Nodes + Gospel Library deep links** (with exact verse scrolling and highlighting).
+Automatically transforms scripture references across all 5 Standard Works of The Church of Jesus Christ of Latter Day Saints into **Logseq Zettelkasten Nodes + Gospel Library deep links** (with exact verse scrolling and highlighting).
 
 ![Gospel Library Scripture Auto-Linker Demo](./demo.gif)
 
