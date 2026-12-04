@@ -1,7 +1,7 @@
 /**
- * Logseq Plugin: LDS Gospel Library Scripture Auto-Linker
+ * Logseq Plugin: Gospel Library Scripture Auto-Linker
  *
- * Converts scripture references like `1 Nephi 3:7` or `1 Ne. 3:7` into:
+ * Converts scripture references like `[[1 Nephi 3:7]]` or `[[1 Ne. 3:7]]` into:
  *   `[[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)`
  */
 
@@ -14,7 +14,7 @@ const SETTINGS_SCHEMA = [
     default: true,
     title: "Automatically link scriptures as you take notes",
     description:
-      "When enabled, scripture references are automatically converted when you press Enter or exit a block."
+      "When enabled, scripture references are automatically converted when editing leaves a block or navigates away."
   },
   {
     key: "triggerMode",
@@ -24,7 +24,15 @@ const SETTINGS_SCHEMA = [
     enumPicker: "select",
     title: "Scripture Trigger Mode",
     description:
-      "'brackets' (Recommended): only auto-links references wrapped in [[...]] (zero false positives; cleans up orphaned abbreviation pages like [[1 Ne. 3:7]] automatically). 'smart': auto-links unambiguous books (1 Nephi 3:7, D&C 88:118) while ambiguous names (Mark, Job, Song, Numbers) require [[...]] or a second clue. 'all': auto-links all valid scripture references."
+      "'brackets' (Default / Recommended): only auto-links references wrapped in [[...]] (zero false positives; cleans up orphaned abbreviation pages like [[1 Ne. 3:7]] automatically). 'smart': auto-links unambiguous books (1 Nephi 3:7, D&C 88:118) while ambiguous names (Mark, Job, Song, Numbers) require [[...]] or a second clue (an abbreviation period like 'Mark.', a verse range/list like 'Mark 3:15-16', or another unambiguous scripture/Gospel Library link in the same block). 'all': auto-links all valid scripture references."
+  },
+  {
+    key: "autoConvertPastedUrls",
+    type: "boolean",
+    default: true,
+    title: "Automatically convert pasted Gospel Library URLs",
+    description:
+      "When enabled, pasting a churchofjesuschrist.org/study/scriptures/... or gospellibrary://... URL into a block automatically converts it into a scripture node + link when you press Enter or exit the block."
   },
   {
     key: "linkStyle",
@@ -41,20 +49,16 @@ const SETTINGS_SCHEMA = [
     type: "string",
     default: "📖",
     title: "Gospel Library Link Icon",
-    description: "The label/icon used for the external Gospel Library link next to the [[Scripture]] node in 'hybrid' mode."
+    description:
+      "The label/icon used for the external Gospel Library link next to the [[Scripture]] node in 'hybrid' mode. Square brackets are stripped automatically."
   },
   {
     key: "language",
-    type: "enum",
+    type: "string",
     default: "eng",
-    enumChoices: [
-      "eng", "spa", "por", "fra", "deu", "ita", "jpn", "kor", "zho",
-      "rus", "tgl", "smo", "ton", "nld", "swe", "dan", "nor", "fin"
-    ],
-    enumPicker: "select",
     title: "Gospel Library Language Code",
     description:
-      "3-letter Church language code for Gospel Library URLs. Note: book recognition matches English names and abbreviations."
+      "3-letter Church language code for Gospel Library https:// URLs (e.g., eng, spa, por, fra, deu, jpn, kor, zho; invalid values fall back to 'eng'). Ignored when gospellibrary:// protocol is enabled. Note: book recognition matches English names and abbreviations."
   },
   {
     key: "useAppProtocol",
@@ -62,7 +66,7 @@ const SETTINGS_SCHEMA = [
     default: false,
     title: "Use gospellibrary:// deep-link protocol instead of https://",
     description:
-      "Enable only if your OS handles gospellibrary:// links directly. Standard https:// links work in browsers and open the Gospel Library app on mobile devices."
+      "Enable only if your OS handles gospellibrary:// links directly (note: gospellibrary:// deep links ignore the Language Code setting). Standard https:// links work in browsers and open the Gospel Library app on mobile devices."
   },
   {
     key: "nodePrefix",
@@ -70,7 +74,7 @@ const SETTINGS_SCHEMA = [
     default: "",
     title: "Scripture Node Namespace Prefix",
     description:
-      "Optional prefix prepended to Zettelkasten node names in 'hybrid' mode (e.g., 'Scriptures/' produces [[Scriptures/1 Nephi 3:7]])."
+      "Markdown graphs only for '/' namespaces (e.g., 'Scriptures/' → [[Scriptures/1 Nephi 3:7]]). In Logseq DB graphs, '/' namespaces are restricted/deprecated—leave blank or use a non-slash prefix (e.g., 'Scripture - ') instead."
   },
   {
     key: "nodeGranularity",
@@ -80,7 +84,7 @@ const SETTINGS_SCHEMA = [
     enumPicker: "select",
     title: "Zettelkasten Node Granularity",
     description:
-      "'verse': creates a node per verse reference ([[1 Nephi 3:7]]). 'chapter': groups verse notes under chapter nodes ([[1 Nephi 3]]:7 [📖](...))."
+      "'verse': creates a separate page node per verse reference ([[1 Nephi 3:7]]). 'chapter': groups verse notes under chapter nodes ([[1 Nephi 3]]:7 [📖](...)), reducing graph fragmentation across individual verses."
   },
   {
     key: "linkChaptersOnly",
@@ -96,17 +100,22 @@ const SETTINGS_SCHEMA = [
 const recentlyUpdatedBlocks = new Set();
 const recentlyUpdatedTimers = new Map();
 const inFlightBlocks = new Set();
+const cleanupTimers = new Set();
 
 function getParserOptions(overrides = {}) {
   const settings = (logseq && logseq.settings) || {};
   const rawLang = typeof settings.language === "string" ? settings.language.trim() : "";
+  const lang = /^[a-z]{3}$/i.test(rawLang) ? rawLang.toLowerCase() : "eng";
+  const rawIcon = typeof settings.linkIcon === "string" ? settings.linkIcon.replace(/[\[\]]/g, "").trim() : "";
+  const icon = rawIcon || "📖";
   const triggerMode =
     settings.triggerMode === "smart" || settings.triggerMode === "all" ? settings.triggerMode : "brackets";
   return {
     triggerMode,
-    linkStyle: settings.linkStyle || "hybrid",
-    icon: settings.linkIcon || "📖",
-    lang: rawLang || "eng",
+    autoConvertPastedUrls: settings.autoConvertPastedUrls !== false,
+    linkStyle: settings.linkStyle === "direct" ? "direct" : "hybrid",
+    icon,
+    lang,
     useAppProtocol: Boolean(settings.useAppProtocol),
     nodePrefix: typeof settings.nodePrefix === "string" ? settings.nodePrefix : "",
     nodeGranularity: settings.nodeGranularity === "chapter" ? "chapter" : "verse",
@@ -129,6 +138,17 @@ function isPageNode(block) {
   return false;
 }
 
+function getBlockText(block) {
+  if (!block) return "";
+  if (typeof block.content === "string" && block.content.length > 0) {
+    return block.content;
+  }
+  if (typeof block.title === "string") {
+    return block.title;
+  }
+  return "";
+}
+
 function markRecentlyUpdated(uuid, ttlMs = 1000) {
   recentlyUpdatedBlocks.add(uuid);
   if (recentlyUpdatedTimers.has(uuid)) {
@@ -141,12 +161,46 @@ function markRecentlyUpdated(uuid, ttlMs = 1000) {
   recentlyUpdatedTimers.set(uuid, timer);
 }
 
+function clearRuntimeState() {
+  for (const timer of recentlyUpdatedTimers.values()) {
+    clearTimeout(timer);
+  }
+  recentlyUpdatedTimers.clear();
+  recentlyUpdatedBlocks.clear();
+  for (const entry of cleanupTimers) {
+    clearTimeout(entry.timer);
+    entry.cancel();
+  }
+  cleanupTimers.clear();
+  inFlightBlocks.clear();
+}
+
 function transformTextByMode(text, mode, options) {
   if (mode === "unlink") {
-    return LDSScriptureLinker.unlinkScripturesInText(text);
+    return LDSScriptureLinker.unlinkScripturesInText(text, { nodePrefix: options.nodePrefix });
   }
   if (mode === "reformat") {
     return LDSScriptureLinker.reformatScripturesInText(text, options);
+  }
+  if (mode === "convert-urls") {
+    if (typeof LDSScriptureLinker.convertGospelLibraryUrlsInText === "function") {
+      return LDSScriptureLinker.convertGospelLibraryUrlsInText(text, options);
+    }
+    return { text, changed: false, count: 0, replacedPages: [] };
+  }
+  if (
+    mode === "link" &&
+    options.autoConvertPastedUrls !== false &&
+    typeof LDSScriptureLinker.convertGospelLibraryUrlsInText === "function"
+  ) {
+    const urlRes = LDSScriptureLinker.convertGospelLibraryUrlsInText(text, options);
+    const linkRes = LDSScriptureLinker.linkScripturesInText(urlRes.text, options);
+    return {
+      text: linkRes.text,
+      changed: urlRes.changed || linkRes.changed,
+      count: urlRes.count + linkRes.count,
+      replacedPages: linkRes.replacedPages
+    };
   }
   return LDSScriptureLinker.linkScripturesInText(text, options);
 }
@@ -154,12 +208,21 @@ function transformTextByMode(text, mode, options) {
 function getActionVerb(mode) {
   if (mode === "unlink") return "Unlinked";
   if (mode === "reformat") return "Reformatted";
+  if (mode === "convert-urls") return "Converted";
   return "Linked";
+}
+
+function getCountNoun(mode, count) {
+  if (mode === "convert-urls") {
+    return `Gospel Library URL${count > 1 ? "s" : ""}`;
+  }
+  return `scripture reference${count > 1 ? "s" : ""}`;
 }
 
 function getNoMatchMessage(mode, scopeLabel) {
   if (mode === "unlink") return `No Gospel Library scripture links found in ${scopeLabel}.`;
   if (mode === "reformat") return `No Gospel Library scripture links to reformat in ${scopeLabel}.`;
+  if (mode === "convert-urls") return `No bare Gospel Library URLs found in ${scopeLabel}.`;
   return `No unlinked scripture references found in ${scopeLabel}.`;
 }
 
@@ -171,10 +234,27 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function waitCleanupSettle(ms) {
+  return new Promise((resolve) => {
+    const entry = {
+      timer: null,
+      cancel: () => {
+        cleanupTimers.delete(entry);
+        resolve(false);
+      }
+    };
+    entry.timer = setTimeout(() => {
+      cleanupTimers.delete(entry);
+      resolve(true);
+    }, ms);
+    cleanupTimers.add(entry);
+  });
+}
+
 const INTERNAL_PAGE_PROP_KEYS = new Set([
   "id", "uuid", "title", "name", "originalName", "original-name", "type",
   "createdAt", "updatedAt", "created-at", "updated-at", "file", "format",
-  "journal?", "journalDay", "journal-day", "namespace", "filters", "icon", "public"
+  "journal?", "journalDay", "journal-day", "namespace", "filters"
 ]);
 
 function hasUserProperties(props) {
@@ -193,7 +273,9 @@ function hasNonEmptyBlocks(blocks) {
   if (!Array.isArray(blocks) || blocks.length === 0) return false;
   for (const blk of blocks) {
     if (!blk) continue;
+    if (Array.isArray(blk)) return true; // BlockUUIDTuple [uuid, children]
     if (typeof blk.content === "string" && blk.content.trim().length > 0) return true;
+    if (typeof blk.title === "string" && blk.title.trim().length > 0) return true;
     if (hasUserProperties(blk.properties)) return true;
     if (hasNonEmptyBlocks(blk.children)) return true;
   }
@@ -201,7 +283,14 @@ function hasNonEmptyBlocks(blocks) {
 }
 
 function isProtectedCodeOrMacroOffset(text, offset, end) {
-  const pats = [/```[\s\S]*?```/g, /~~~[\s\S]*?~~~/g, /`[^`\n]+`/g, /\{\{[\s\S]*?\}\}/g];
+  const pats = [
+    /```[\s\S]*?```/g,
+    /~~~[\s\S]*?~~~/g,
+    /`[^`\n]+`/g,
+    /\{\{[\s\S]*?\}\}/g,
+    /#\+BEGIN_(?:QUERY|SRC|QUOTE|EXAMPLE|EXPORT|COMMENT)\b[\s\S]*?#\+END_(?:QUERY|SRC|QUOTE|EXAMPLE|EXPORT|COMMENT)\b/gi,
+    /^[ \t]*[A-Za-z0-9_-]+::.*$/gm
+  ];
   for (const pat of pats) {
     pat.lastIndex = 0;
     let m;
@@ -219,6 +308,7 @@ function isProtectedCodeOrMacroOffset(text, offset, end) {
  */
 async function resolveUuidWikiLinks(text, mode, options) {
   const empty = { text, resolvedByLowerTitle: new Map() };
+  if (mode === "convert-urls") return empty;
   if (!text || typeof text !== "string" || !logseq?.Editor?.getPage) {
     return empty;
   }
@@ -252,7 +342,7 @@ async function resolveUuidWikiLinks(text, mode, options) {
   const resolvedByLowerTitle = new Map();
   const prefix = typeof options.nodePrefix === "string" ? options.nodePrefix : "";
   const gospelFollowRegex =
-    /^(?::[\d,\s\-—–:]+)?\s*\[[^\]]*\]\((?:https?:\/\/(?:www\.)?churchofjesuschrist\.org|gospellibrary:\/\/)/i;
+    /^(?::[\d,\s\-—–:]+)?\s*\[[^\]]*\]\((?:https?:\/\/(?:www\.)?churchofjesuschrist\.org\/study\/scriptures\/|gospellibrary:\/\/content\/scriptures\/)/i;
 
   uuidLinkRegex.lastIndex = 0;
   const resolvedText = text.replace(uuidLinkRegex, (fullMatch, rawUuid, offset) => {
@@ -271,7 +361,11 @@ async function resolveUuidWikiLinks(text, mode, options) {
       if (prefix && refCandidate.startsWith(prefix)) {
         refCandidate = refCandidate.slice(prefix.length);
       }
-      if (!LDSScriptureLinker.parseReference(refCandidate, options)) {
+      const isValidRef =
+        typeof LDSScriptureLinker.isValidScriptureReference === "function"
+          ? LDSScriptureLinker.isValidScriptureReference(refCandidate, options)
+          : Boolean(LDSScriptureLinker.parseReference(refCandidate, options));
+      if (!isValidRef) {
         return fullMatch;
       }
     } else if (!hasGospelLink) {
@@ -304,8 +398,13 @@ function finalizeReplacedPagesAndRestoreUuids(result, resolvedByLowerTitle, mode
   if ((mode === "link" || mode === "reformat") && resolvedByLowerTitle.size > 0) {
     for (const [lowerTitle, resolved] of resolvedByLowerTitle.entries()) {
       if (!replacedLowerSet.has(lowerTitle)) {
-        const titleRegex = new RegExp(`\\[\\[${escapeRegExp(resolved.title)}\\]\\]`, "g");
-        finalText = finalText.replace(titleRegex, `[[${resolved.uuid}]]`);
+        const titleRegex = new RegExp(`\\[\\[${escapeRegExp(resolved.title)}\\]\\]`, "gi");
+        finalText = finalText.replace(titleRegex, (match, offset) => {
+          if (isProtectedCodeOrMacroOffset(finalText, offset, offset + match.length)) {
+            return match;
+          }
+          return `[[${resolved.uuid}]]`;
+        });
       }
     }
   }
@@ -320,8 +419,9 @@ function finalizeReplacedPagesAndRestoreUuids(result, resolvedByLowerTitle, mode
 /**
  * Deletes empty, unreferenced pages left behind when `[[1 Ne. 3:7]]` is normalized
  * to `[[1 Nephi 3:7]]` or converted to a direct link. Never deletes any page that
- * is a journal, is the current open page, has blocks, has custom properties, or
- * still has linked references anywhere in the graph.
+ * is a journal, non-page entity, namespace parent, is the current open page (or
+ * parent page of a zoomed block), has blocks, has custom properties, or still has
+ * linked references anywhere in the graph.
  */
 async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
   if (!Array.isArray(replacedPages) || replacedPages.length === 0) return [];
@@ -336,7 +436,8 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
   if (deduped.size === 0) return [];
 
   if (settleDelayMs > 0) {
-    await sleep(settleDelayMs);
+    const proceeded = await waitCleanupSettle(settleDelayMs);
+    if (!proceeded) return [];
   }
 
   let currentPage = null;
@@ -353,13 +454,40 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
     try {
       const page = await logseq.Editor.getPage(candidate.pageUuid || candidate.rawTarget);
       if (!page || page["journal?"]) continue;
+      if (page.type && String(page.type).toLowerCase() !== "page") continue;
 
-      if (
-        currentPage &&
-        ((page.uuid && currentPage.uuid === page.uuid) ||
-          (page.name && currentPage.name && page.name.toLowerCase() === currentPage.name.toLowerCase()))
-      ) {
-        continue;
+      const pageNameLower = (page.name || page.originalName || "").toLowerCase();
+      if (currentPage) {
+        const sameUuid =
+          page.uuid && (currentPage.uuid === page.uuid || currentPage.page?.uuid === page.uuid);
+        const sameId =
+          page.id && (currentPage.id === page.id || currentPage.page?.id === page.id);
+        const curNameLower = (currentPage.name || currentPage.originalName || "").toLowerCase();
+        const sameName = pageNameLower && curNameLower && pageNameLower === curNameLower;
+        if (sameUuid || sameId || sameName) {
+          continue;
+        }
+      }
+
+      const nsName = page.originalName || page.name;
+      if (nsName && typeof logseq.Editor.getPagesFromNamespace === "function") {
+        try {
+          const nsPages = await logseq.Editor.getPagesFromNamespace(nsName);
+          if (
+            Array.isArray(nsPages) &&
+            nsPages.some((p) => {
+              if (!p) return false;
+              const pName = (p.originalName || p.name || "").toLowerCase();
+              if (page.uuid && p.uuid && p.uuid === page.uuid) return false;
+              if (pageNameLower && pName && pName === pageNameLower) return false;
+              return true;
+            })
+          ) {
+            continue;
+          }
+        } catch (_) {
+          // Some DB graph builds reject namespace queries for non-namespace titles
+        }
       }
 
       if (typeof logseq.Editor.getPageLinkedReferences !== "function") continue;
@@ -382,13 +510,6 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
 
       const deleteTarget = page.originalName || page.name || candidate.rawTarget;
       await logseq.Editor.deletePage(deleteTarget);
-      if (typeof logseq.Editor.deleteRecycledPagePermanently === "function") {
-        try {
-          await logseq.Editor.deleteRecycledPagePermanently(page.uuid || deleteTarget);
-        } catch (_) {
-          // Non-DB or unsupported graphs simply ignore permanent recycle cleanup
-        }
-      }
       deleted.push(deleteTarget);
     } catch (_) {
       // Never fail user edits if cleanup encounters a transient DB error
@@ -398,13 +519,65 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
   return deleted;
 }
 
+function stripFencedCodeBlocks(text) {
+  return text.replace(/```[\s\S]*?```/g, "").replace(/~~~[\s\S]*?~~~/g, "");
+}
+
+function hasOptOutProperty(props) {
+  if (!props || typeof props !== "object") return false;
+  for (const [key, val] of Object.entries(props)) {
+    const leafKey = key.includes("/") ? key.split("/").pop() : key;
+    if (leafKey === "scripture-link" || leafKey === "scriptureLink") {
+      if (val === false || val === "false") return true;
+    }
+  }
+  return false;
+}
+
 function isBlockOptedOut(block) {
   if (!block) return false;
-  if (block.properties) {
-    const propVal = block.properties["scripture-link"] ?? block.properties.scriptureLink;
-    if (propVal === false || propVal === "false") return true;
+  if (hasOptOutProperty(block.properties)) return true;
+  const text = getBlockText(block);
+  if (!text) return false;
+  return /^[ \t]*scripture-link::[ \t]*false\b/im.test(stripFencedCodeBlocks(text));
+}
+
+async function checkBlockOptedOut(block, uuid) {
+  if (isBlockOptedOut(block)) return true;
+  if (uuid && typeof logseq?.Editor?.getBlockProperties === "function") {
+    try {
+      const props = await logseq.Editor.getBlockProperties(uuid);
+      if (hasOptOutProperty(props)) return true;
+    } catch (_) {
+      // Ignore transient property read failure
+    }
   }
-  return typeof block.content === "string" && /^[ \t]*scripture-link::[ \t]*false\b/im.test(block.content);
+  return false;
+}
+
+async function applyBlockOptOut(uuid, nextText, block) {
+  let isDbGraph = false;
+  if (typeof logseq?.App?.checkCurrentIsDbGraph === "function") {
+    try {
+      isDbGraph = Boolean(await logseq.App.checkCurrentIsDbGraph());
+    } catch (_) {
+      isDbGraph = false;
+    }
+  }
+
+  if (isDbGraph && typeof logseq?.Editor?.upsertBlockProperty === "function") {
+    await logseq.Editor.upsertBlockProperty(uuid, "scripture-link", false);
+    return nextText;
+  }
+
+  const alreadyOptedOut = await checkBlockOptedOut(block, uuid);
+  if (
+    !alreadyOptedOut &&
+    !/^[ \t]*scripture-link::[ \t]*false\b/im.test(stripFencedCodeBlocks(nextText))
+  ) {
+    return `${nextText.replace(/\n+$/, "")}\nscripture-link:: false`;
+  }
+  return nextText;
 }
 
 async function exitEditingIfPossible() {
@@ -437,23 +610,27 @@ async function transformBlockByUuid(
   inFlightBlocks.add(uuid);
   try {
     const block = await logseq.Editor.getBlock(uuid);
-    if (!block || !block.content || isPageNode(block)) {
+    const blockText = getBlockText(block);
+    if (!block || !blockText || isPageNode(block)) {
       if (showToast) {
         logseq.UI.showMsg(getNoMatchMessage(mode, "this block"), "info");
       }
       return { changed: false, count: 0, replacedPages: [] };
     }
 
-    if (mode === "link" && isBlockOptedOut(block)) {
+    if ((mode === "link" || mode === "reformat") && (await checkBlockOptedOut(block, uuid))) {
       if (showToast) {
-        logseq.UI.showMsg("Scripture auto-linking is opted out on this block.", "info");
+        logseq.UI.showMsg(
+          "This block has scripture-link:: false. Remove that property to link it.",
+          "info"
+        );
       }
       return { changed: false, count: 0, replacedPages: [] };
     }
 
     const options = getParserOptions(parserOverrides);
     const { text: resolvedContent, resolvedByLowerTitle } = await resolveUuidWikiLinks(
-      block.content,
+      blockText,
       mode,
       options
     );
@@ -465,25 +642,25 @@ async function transformBlockByUuid(
       if (
         mode === "unlink" &&
         options.triggerMode !== "brackets" &&
-        (logseq.settings?.autoLinkOnEdit !== false) &&
-        !/^[ \t]*scripture-link::[ \t]*false\b/im.test(nextText)
+        logseq.settings?.autoLinkOnEdit !== false
       ) {
-        nextText = `${nextText}\nscripture-link:: false`;
+        markRecentlyUpdated(uuid, 1000);
+        nextText = await applyBlockOptOut(uuid, nextText, block);
       }
 
-      if (nextText !== block.content) {
+      if (nextText !== blockText) {
         markRecentlyUpdated(uuid, 1000);
         await logseq.Editor.updateBlock(uuid, nextText);
       }
 
-      if (!skipCleanup && result.replacedPages.length > 0) {
+      if (!skipCleanup && (mode === "link" || mode === "reformat") && result.replacedPages.length > 0) {
         await cleanupOrphanedSourcePages(result.replacedPages);
       }
 
       if (showToast) {
         const verb = getActionVerb(mode);
         logseq.UI.showMsg(
-          `${verb} ${result.count} scripture reference${result.count > 1 ? "s" : ""} 📖`,
+          `${verb} ${result.count} ${getCountNoun(mode, result.count)} 📖`,
           "success"
         );
       }
@@ -502,8 +679,9 @@ async function transformBlockByUuid(
 /**
  * Processes all selected blocks if any are selected, or falls back to the current block.
  */
-async function processSelectedOrCurrentBlocks(mode = "link") {
-  const parserOverrides = mode === "link" ? { triggerMode: "all" } : {};
+async function processSelectedOrCurrentBlocks(mode = "link", parserOverrides = {}) {
+  const effectiveOverrides =
+    mode === "link" ? { triggerMode: "all", manual: true, ...parserOverrides } : parserOverrides;
 
   let selected = null;
   if (typeof logseq.Editor.getSelectedBlocks === "function") {
@@ -515,20 +693,20 @@ async function processSelectedOrCurrentBlocks(mode = "link") {
     const allReplacedPages = [];
     for (const blk of selected) {
       if (blk && blk.uuid) {
-        const res = await transformBlockByUuid(blk.uuid, mode, false, true, parserOverrides, true);
+        const res = await transformBlockByUuid(blk.uuid, mode, false, true, effectiveOverrides, true);
         totalCount += res.count;
         if (res.replacedPages && res.replacedPages.length > 0) {
           allReplacedPages.push(...res.replacedPages);
         }
       }
     }
-    if (allReplacedPages.length > 0) {
+    if ((mode === "link" || mode === "reformat") && allReplacedPages.length > 0) {
       await cleanupOrphanedSourcePages(allReplacedPages);
     }
     if (totalCount > 0) {
       const verb = getActionVerb(mode);
       logseq.UI.showMsg(
-        `${verb} ${totalCount} scripture reference${totalCount > 1 ? "s" : ""} across selected blocks 📖`,
+        `${verb} ${totalCount} ${getCountNoun(mode, totalCount)} across selected blocks 📖`,
         "success"
       );
     } else {
@@ -540,7 +718,7 @@ async function processSelectedOrCurrentBlocks(mode = "link") {
   const current = await logseq.Editor.getCurrentBlock();
   if (current && current.uuid) {
     await exitEditingIfPossible();
-    await transformBlockByUuid(current.uuid, mode, true, true, parserOverrides);
+    await transformBlockByUuid(current.uuid, mode, true, true, effectiveOverrides);
   } else {
     logseq.UI.showMsg("Place your cursor in a block first.", "info");
   }
@@ -549,7 +727,9 @@ async function processSelectedOrCurrentBlocks(mode = "link") {
 /**
  * Transforms all scripture references on the current page.
  */
-async function processCurrentPage(mode = "link") {
+async function processCurrentPage(mode = "link", parserOverrides = {}) {
+  await exitEditingIfPossible();
+
   const page = await logseq.Editor.getCurrentPage();
   if (!page) {
     logseq.UI.showMsg("Open a page first.", "info");
@@ -557,49 +737,21 @@ async function processCurrentPage(mode = "link") {
   }
 
   const blocks = await logseq.Editor.getCurrentPageBlocksTree();
-  const options = getParserOptions();
   let totalCount = 0;
   const allReplacedPages = [];
 
   async function walk(nodes) {
     if (!Array.isArray(nodes)) return;
     for (const node of nodes) {
-      if (node && node.uuid && node.content && !isPageNode(node) && !inFlightBlocks.has(node.uuid)) {
-        if (!(mode === "link" && isBlockOptedOut(node))) {
-          inFlightBlocks.add(node.uuid);
-          try {
-            const { text: resolvedContent, resolvedByLowerTitle } = await resolveUuidWikiLinks(
-              node.content,
-              mode,
-              options
-            );
-            const rawResult = transformTextByMode(resolvedContent, mode, options);
-            const result = finalizeReplacedPagesAndRestoreUuids(rawResult, resolvedByLowerTitle, mode);
-            if (result.changed) {
-              let nextText = result.text;
-              if (
-                mode === "unlink" &&
-                options.triggerMode !== "brackets" &&
-                (logseq.settings?.autoLinkOnEdit !== false) &&
-                !/^[ \t]*scripture-link::[ \t]*false\b/im.test(nextText)
-              ) {
-                nextText = `${nextText}\nscripture-link:: false`;
-              }
-              if (nextText !== node.content) {
-                markRecentlyUpdated(node.uuid, 800);
-                await logseq.Editor.updateBlock(node.uuid, nextText);
-              }
-              totalCount += result.count;
-              if (result.replacedPages.length > 0) {
-                allReplacedPages.push(...result.replacedPages);
-              }
-            }
-          } finally {
-            inFlightBlocks.delete(node.uuid);
-          }
+      if (!node || Array.isArray(node)) continue;
+      if (node.uuid && getBlockText(node) && !isPageNode(node)) {
+        const res = await transformBlockByUuid(node.uuid, mode, false, true, parserOverrides, true);
+        totalCount += res.count;
+        if (res.replacedPages && res.replacedPages.length > 0) {
+          allReplacedPages.push(...res.replacedPages);
         }
       }
-      if (node && Array.isArray(node.children) && node.children.length > 0) {
+      if (Array.isArray(node.children) && node.children.length > 0) {
         await walk(node.children);
       }
     }
@@ -607,14 +759,14 @@ async function processCurrentPage(mode = "link") {
 
   await walk(blocks);
 
-  if (allReplacedPages.length > 0) {
+  if ((mode === "link" || mode === "reformat") && allReplacedPages.length > 0) {
     await cleanupOrphanedSourcePages(allReplacedPages);
   }
 
   if (totalCount > 0) {
     const verb = getActionVerb(mode);
     logseq.UI.showMsg(
-      `${verb} ${totalCount} scripture reference${totalCount > 1 ? "s" : ""} on this page 📖`,
+      `${verb} ${totalCount} ${getCountNoun(mode, totalCount)} on this page 📖`,
       "success"
     );
   } else {
@@ -622,21 +774,113 @@ async function processCurrentPage(mode = "link") {
   }
 }
 
+function formatDateToJournalDay(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return Number(`${y}${m}${d}`);
+}
+
+/**
+ * Scans journal pages from the last `days` days and links bracketed scripture references.
+ */
+async function scanRecentJournals(days = 7) {
+  await exitEditingIfPossible();
+
+  if (typeof logseq?.Editor?.getAllPages !== "function") {
+    logseq.UI.showMsg("Unable to read pages in this graph.", "info");
+    return { count: 0, pagesScanned: 0 };
+  }
+
+  const allPages = await logseq.Editor.getAllPages();
+  if (!Array.isArray(allPages) || allPages.length === 0) {
+    logseq.UI.showMsg("No recent journal pages found.", "info");
+    return { count: 0, pagesScanned: 0 };
+  }
+
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - days);
+  const cutoffDay = formatDateToJournalDay(cutoffDate);
+
+  const recentJournals = allPages.filter((page) => {
+    if (!page || !page["journal?"]) return false;
+    const jDay = Number(page.journalDay ?? page["journal-day"]);
+    return Number.isFinite(jDay) && jDay >= cutoffDay;
+  });
+
+  let totalCount = 0;
+  const allReplacedPages = [];
+
+  async function walk(nodes) {
+    if (!Array.isArray(nodes)) return;
+    for (const node of nodes) {
+      if (!node || Array.isArray(node)) continue;
+      if (node.uuid && getBlockText(node) && !isPageNode(node)) {
+        const res = await transformBlockByUuid(
+          node.uuid,
+          "link",
+          false,
+          true,
+          { triggerMode: "brackets" },
+          true
+        );
+        totalCount += res.count;
+        if (res.replacedPages && res.replacedPages.length > 0) {
+          allReplacedPages.push(...res.replacedPages);
+        }
+      }
+      if (Array.isArray(node.children) && node.children.length > 0) {
+        await walk(node.children);
+      }
+    }
+  }
+
+  for (const page of recentJournals) {
+    const ident = page.uuid || page.originalName || page.name;
+    if (!ident || typeof logseq.Editor.getPageBlocksTree !== "function") continue;
+    const blocks = await logseq.Editor.getPageBlocksTree(ident);
+    await walk(blocks);
+  }
+
+  if (allReplacedPages.length > 0) {
+    await cleanupOrphanedSourcePages(allReplacedPages);
+  }
+
+  if (totalCount > 0) {
+    logseq.UI.showMsg(
+      `Linked ${totalCount} bracketed scripture reference${totalCount > 1 ? "s" : ""} across ${recentJournals.length} recent journal page${recentJournals.length > 1 ? "s" : ""} 📖`,
+      "success"
+    );
+  } else {
+    logseq.UI.showMsg(
+      `No unlinked bracketed scripture references found in the last ${days} days of journals.`,
+      "info"
+    );
+  }
+
+  return { count: totalCount, pagesScanned: recentJournals.length };
+}
+
 function main() {
   logseq.useSettingsSchema(SETTINGS_SCHEMA);
 
   // 1. Slash command
-  logseq.Editor.registerSlashCommand("Link Scriptures (Gospel Library)", async (e) => {
+  logseq.Editor.registerSlashCommand("Link Scriptures to Gospel Library", async (e) => {
+    if (!e || !e.uuid) return;
     await exitEditingIfPossible();
-    await transformBlockByUuid(e.uuid, "link", true, true, { triggerMode: "all" });
+    await transformBlockByUuid(e.uuid, "link", true, true, { triggerMode: "all", manual: true });
   });
 
   // 2. Block Context Menu items
   logseq.Editor.registerBlockContextMenuItem("Link Scriptures to Gospel Library", async (e) => {
-    await transformBlockByUuid(e.uuid, "link", true, true, { triggerMode: "all" });
+    if (!e || !e.uuid) return;
+    await exitEditingIfPossible();
+    await transformBlockByUuid(e.uuid, "link", true, true, { triggerMode: "all", manual: true });
   });
 
-  logseq.Editor.registerBlockContextMenuItem("Unlink Scriptures (Gospel Library)", async (e) => {
+  logseq.Editor.registerBlockContextMenuItem("Unlink Gospel Library Scriptures", async (e) => {
+    if (!e || !e.uuid) return;
+    await exitEditingIfPossible();
     await transformBlockByUuid(e.uuid, "unlink", true, true);
   });
 
@@ -644,9 +888,9 @@ function main() {
   logseq.App.registerCommandPalette(
     {
       key: "lds-link-scriptures-block",
-      label: "LDS: Link Scriptures in Current Block(s) to Gospel Library",
+      label: "Gospel Library: Link Scriptures in Current Block(s)",
       keybinding: {
-        binding: "mod+shift+s"
+        binding: "mod+alt+s"
       }
     },
     async () => {
@@ -656,18 +900,28 @@ function main() {
 
   logseq.App.registerCommandPalette(
     {
-      key: "lds-link-scriptures-page",
-      label: "LDS: Link All Scriptures on Current Page to Gospel Library"
+      key: "lds-link-bracketed-scriptures-page",
+      label: "Gospel Library: Link Bracketed Scriptures on Current Page"
     },
     async () => {
-      await processCurrentPage("link");
+      await processCurrentPage("link", { triggerMode: "brackets" });
+    }
+  );
+
+  logseq.App.registerCommandPalette(
+    {
+      key: "lds-link-smart-scriptures-page",
+      label: "Gospel Library: Link All Scriptures on Current Page (Smart)"
+    },
+    async () => {
+      await processCurrentPage("link", { triggerMode: "smart" });
     }
   );
 
   logseq.App.registerCommandPalette(
     {
       key: "lds-unlink-scriptures-block",
-      label: "LDS: Unlink Scriptures in Current Block(s)"
+      label: "Gospel Library: Unlink Scriptures in Current Block(s)"
     },
     async () => {
       await processSelectedOrCurrentBlocks("unlink");
@@ -677,7 +931,7 @@ function main() {
   logseq.App.registerCommandPalette(
     {
       key: "lds-unlink-scriptures-page",
-      label: "LDS: Unlink All Scriptures on Current Page"
+      label: "Gospel Library: Unlink All Scriptures on Current Page"
     },
     async () => {
       await processCurrentPage("unlink");
@@ -687,140 +941,240 @@ function main() {
   logseq.App.registerCommandPalette(
     {
       key: "lds-reformat-scriptures-page",
-      label: "LDS: Reformat All Scripture Links on Current Page"
+      label: "Gospel Library: Reformat All Scripture Links on Current Page"
     },
     async () => {
       await processCurrentPage("reformat");
     }
   );
 
-  // 4. Automatic linking when blocks are edited (once user presses Enter or exits the block)
-  const pendingTimers = new Map();
-  let activeEditingUuid = null;
-  let lastCheckEditingTs = 0;
-
-  function scheduleBlockCheck(uuid, delayMs = 150) {
-    if (!uuid || recentlyUpdatedBlocks.has(uuid)) return;
-    if (pendingTimers.has(uuid)) {
-      clearTimeout(pendingTimers.get(uuid));
+  logseq.App.registerCommandPalette(
+    {
+      key: "lds-convert-urls-block",
+      label: "Gospel Library: Convert Pasted Gospel Library URLs in Current Block(s)"
+    },
+    async () => {
+      await processSelectedOrCurrentBlocks("convert-urls");
     }
-    const timer = setTimeout(async () => {
-      pendingTimers.delete(uuid);
-      const settings = logseq.settings || {};
-      if (settings.autoLinkOnEdit === false) return;
-      if (recentlyUpdatedBlocks.has(uuid)) return;
+  );
 
-      const currentEditingUuid = await logseq.Editor.checkEditing();
-      if (currentEditingUuid !== uuid) {
-        await transformBlockByUuid(uuid, "link", false, false);
-      }
-    }, delayMs);
-    pendingTimers.set(uuid, timer);
-  }
-
-  async function refreshActiveBlock(force = false) {
-    const now = Date.now();
-    if (!force && now - lastCheckEditingTs < 300) return;
-    lastCheckEditingTs = now;
-
-    const current = await logseq.Editor.checkEditing();
-    if (typeof current === "string" && current) {
-      if (activeEditingUuid && activeEditingUuid !== current) {
-        scheduleBlockCheck(activeEditingUuid, 80);
-      }
-      activeEditingUuid = current;
+  logseq.App.registerCommandPalette(
+    {
+      key: "lds-convert-urls-page",
+      label: "Gospel Library: Convert Pasted Gospel Library URLs on Current Page"
+    },
+    async () => {
+      await processCurrentPage("convert-urls");
     }
-  }
+  );
 
-  let hostDoc = null;
-  let onKeyDown = null;
-  let onFocusOut = null;
-  let onFocusIn = null;
-
-  try {
-    hostDoc = parent && parent.document;
-    if (hostDoc) {
-      onKeyDown = async (e) => {
-        const settings = logseq.settings || {};
-        if (settings.autoLinkOnEdit === false) return;
-
-        if (e.key === "Enter" && !e.shiftKey) {
-          const uuidBeforeEnter = activeEditingUuid || (await logseq.Editor.checkEditing());
-          if (typeof uuidBeforeEnter === "string" && uuidBeforeEnter) {
-            scheduleBlockCheck(uuidBeforeEnter, 150);
-          }
-        } else if (e.key === "Escape" || e.key === "Tab" || e.key === "ArrowUp" || e.key === "ArrowDown") {
-          const uuidBeforeNav = activeEditingUuid || (await logseq.Editor.checkEditing());
-          if (typeof uuidBeforeNav === "string" && uuidBeforeNav) {
-            scheduleBlockCheck(uuidBeforeNav, 100);
-          }
-        } else {
-          refreshActiveBlock(false);
-        }
-      };
-
-      onFocusOut = async () => {
-        const settings = logseq.settings || {};
-        if (settings.autoLinkOnEdit === false) return;
-        const uuidOnBlur = activeEditingUuid || (await logseq.Editor.checkEditing());
-        if (typeof uuidOnBlur === "string" && uuidOnBlur) {
-          scheduleBlockCheck(uuidOnBlur, 120);
-        }
-      };
-
-      onFocusIn = () => {
-        const settings = logseq.settings || {};
-        if (settings.autoLinkOnEdit === false) return;
-        refreshActiveBlock(true);
-      };
-
-      hostDoc.addEventListener("keydown", onKeyDown, true);
-      hostDoc.addEventListener("focusout", onFocusOut, true);
-      hostDoc.addEventListener("focusin", onFocusIn, true);
+  logseq.App.registerCommandPalette(
+    {
+      key: "lds-scan-recent-journals",
+      label: "Gospel Library: Scan & Link Bracketed Scriptures in Recent Journals (7 Days)"
+    },
+    async () => {
+      await scanRecentJournals(7);
     }
-  } catch (err) {
-    console.warn("[LDS Scripture Auto-Linker] Could not attach host document listeners:", err);
-  }
+  );
 
-  // Track block focus changes via DB.onChanged on the actively edited block only
+  // 4. Lifecycle: debounced & serialized DB.onChanged + command/route/graph/unload hooks
   let lastEditedUuid = null;
-  const unsubscribeDb = logseq.DB.onChanged(async () => {
-    const settings = logseq.settings || {};
-    if (settings.autoLinkOnEdit === false) return;
+  let editingCheckChain = Promise.resolve();
+  let dbChangeTimer = null;
+  let graphVersion = 0;
+  let isUnloaded = false;
+  const pendingCandidateUuids = new Set();
 
-    const editingUuid = await logseq.Editor.checkEditing();
+  function isUndoOrRedoTx(txMeta) {
+    if (!txMeta || typeof txMeta !== "object") return false;
+    if (txMeta["undo?"] || txMeta["redo?"]) return true;
+    const op = txMeta.outlinerOp || txMeta["outliner-op"] || "";
+    return /undo|redo/i.test(String(op));
+  }
 
-    if (lastEditedUuid && lastEditedUuid !== editingUuid) {
-      const prevUuid = lastEditedUuid;
-      lastEditedUuid = typeof editingUuid === "string" ? editingUuid : null;
-      await transformBlockByUuid(prevUuid, "link", false, false);
-    } else if (typeof editingUuid === "string") {
-      lastEditedUuid = editingUuid;
+  function clearDbChangeTimer() {
+    if (dbChangeTimer !== null) {
+      clearTimeout(dbChangeTimer);
+      dbChangeTimer = null;
     }
-  });
+  }
 
-  if (typeof logseq.beforeunload === "function") {
-    logseq.beforeunload(async () => {
-      if (hostDoc) {
-        if (onKeyDown) hostDoc.removeEventListener("keydown", onKeyDown, true);
-        if (onFocusOut) hostDoc.removeEventListener("focusout", onFocusOut, true);
-        if (onFocusIn) hostDoc.removeEventListener("focusin", onFocusIn, true);
+  function enqueueEditingCheck(taskFn) {
+    editingCheckChain = editingCheckChain
+      .then(async () => {
+        if (isUnloaded) return;
+        await taskFn();
+      })
+      .catch((err) => {
+        console.warn("[Gospel Library Scripture Auto-Linker] Error in editing lifecycle check:", err);
+      });
+    return editingCheckChain;
+  }
+
+  function runEditingCheck(capturedGraphVersion) {
+    return enqueueEditingCheck(async () => {
+      const drainedCandidates = Array.from(pendingCandidateUuids);
+      pendingCandidateUuids.clear();
+
+      if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+      const settings = logseq.settings || {};
+      if (settings.autoLinkOnEdit === false) {
+        lastEditedUuid = null;
+        return;
       }
-      for (const timer of pendingTimers.values()) {
-        clearTimeout(timer);
+
+      const editingUuid = await logseq.Editor.checkEditing();
+      if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+
+      const normalizedEditingUuid =
+        typeof editingUuid === "string" && editingUuid ? editingUuid : null;
+
+      const toProcess = new Set();
+      if (lastEditedUuid && lastEditedUuid !== normalizedEditingUuid) {
+        toProcess.add(lastEditedUuid);
       }
-      pendingTimers.clear();
-      for (const timer of recentlyUpdatedTimers.values()) {
-        clearTimeout(timer);
+      for (const candidateUuid of drainedCandidates) {
+        if (candidateUuid !== normalizedEditingUuid) {
+          toProcess.add(candidateUuid);
+        }
       }
-      recentlyUpdatedTimers.clear();
-      if (typeof unsubscribeDb === "function") {
-        unsubscribeDb();
+
+      lastEditedUuid = normalizedEditingUuid;
+
+      for (const targetUuid of toProcess) {
+        if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+        await transformBlockByUuid(targetUuid, "link", false, false);
       }
     });
   }
 
-  console.info("[LDS Scripture Auto-Linker] Loaded and ready.");
+  function scheduleDbEditingCheck(blocks, delayMs = 150) {
+    if (Array.isArray(blocks)) {
+      for (const blk of blocks) {
+        if (
+          blk &&
+          blk.uuid &&
+          !isPageNode(blk) &&
+          !recentlyUpdatedBlocks.has(blk.uuid) &&
+          !inFlightBlocks.has(blk.uuid)
+        ) {
+          pendingCandidateUuids.add(blk.uuid);
+        }
+      }
+    }
+
+    clearDbChangeTimer();
+    const capturedGraphVersion = graphVersion;
+    dbChangeTimer = setTimeout(() => {
+      dbChangeTimer = null;
+      if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+      runEditingCheck(capturedGraphVersion);
+    }, delayMs);
+  }
+
+  const unsubscribeDb =
+    typeof logseq.DB?.onChanged === "function"
+      ? logseq.DB.onChanged((event) => {
+          if (event && isUndoOrRedoTx(event.txMeta)) {
+            return;
+          }
+          scheduleDbEditingCheck(event && event.blocks, 150);
+        })
+      : null;
+
+  const afterCmdUnsubscribers = [];
+  if (typeof logseq.App?.onAfterCommandInvoked === "function") {
+    afterCmdUnsubscribers.push(
+      logseq.App.onAfterCommandInvoked("logseq.editor/exit-editing-mode", () => {
+        clearDbChangeTimer();
+        const capturedGraphVersion = graphVersion;
+        enqueueEditingCheck(async () => {
+          const drainedCandidates = Array.from(pendingCandidateUuids);
+          pendingCandidateUuids.clear();
+          if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+          const prevUuid = lastEditedUuid;
+          lastEditedUuid = null;
+          const settings = logseq.settings || {};
+          if (settings.autoLinkOnEdit === false) return;
+          const toProcess = new Set(drainedCandidates);
+          if (prevUuid) toProcess.add(prevUuid);
+          for (const targetUuid of toProcess) {
+            if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+            await transformBlockByUuid(targetUuid, "link", false, false);
+          }
+        });
+      })
+    );
+    for (const navCmd of ["logseq.editor/up", "logseq.editor/down"]) {
+      afterCmdUnsubscribers.push(
+        logseq.App.onAfterCommandInvoked(navCmd, () => {
+          scheduleDbEditingCheck([], 120);
+        })
+      );
+    }
+  }
+
+  const unsubscribeRoute =
+    typeof logseq.App?.onRouteChanged === "function"
+      ? logseq.App.onRouteChanged(() => {
+          clearDbChangeTimer();
+          const capturedGraphVersion = graphVersion;
+          enqueueEditingCheck(async () => {
+            const drainedCandidates = Array.from(pendingCandidateUuids);
+            pendingCandidateUuids.clear();
+            if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+            const prevUuid = lastEditedUuid;
+            lastEditedUuid = null;
+            const settings = logseq.settings || {};
+            if (settings.autoLinkOnEdit === false) return;
+            const toProcess = new Set(drainedCandidates);
+            if (prevUuid) toProcess.add(prevUuid);
+            for (const targetUuid of toProcess) {
+              if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+              await transformBlockByUuid(targetUuid, "link", false, false);
+            }
+          });
+        })
+      : null;
+
+  const unsubscribeGraph =
+    typeof logseq.App?.onCurrentGraphChanged === "function"
+      ? logseq.App.onCurrentGraphChanged(() => {
+          graphVersion++;
+          lastEditedUuid = null;
+          clearDbChangeTimer();
+          pendingCandidateUuids.clear();
+          clearRuntimeState();
+        })
+      : null;
+
+  if (typeof logseq.beforeunload === "function") {
+    logseq.beforeunload(async () => {
+      isUnloaded = true;
+      graphVersion++;
+      lastEditedUuid = null;
+      clearDbChangeTimer();
+      pendingCandidateUuids.clear();
+      clearRuntimeState();
+      if (typeof unsubscribeDb === "function") {
+        unsubscribeDb();
+      }
+      for (const unsub of afterCmdUnsubscribers) {
+        if (typeof unsub === "function") {
+          unsub();
+        }
+      }
+      if (typeof unsubscribeRoute === "function") {
+        unsubscribeRoute();
+      }
+      if (typeof unsubscribeGraph === "function") {
+        unsubscribeGraph();
+      }
+    });
+  }
+
+  console.info("[Gospel Library Scripture Auto-Linker] Loaded and ready.");
 }
 
 if (typeof logseq !== "undefined" && typeof logseq.ready === "function" && !(typeof module === "object" && module.exports)) {
@@ -831,12 +1185,19 @@ if (typeof module === "object" && module.exports) {
   module.exports = {
     SETTINGS_SCHEMA,
     getParserOptions,
+    getBlockText,
     isPageNode,
+    isBlockOptedOut,
+    checkBlockOptedOut,
+    applyBlockOptOut,
+    hasNonEmptyBlocks,
     resolveUuidWikiLinks,
+    finalizeReplacedPagesAndRestoreUuids,
     cleanupOrphanedSourcePages,
     transformBlockByUuid,
     processSelectedOrCurrentBlocks,
     processCurrentPage,
+    scanRecentJournals,
     main
   };
 }

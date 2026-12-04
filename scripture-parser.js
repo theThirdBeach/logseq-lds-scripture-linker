@@ -21,24 +21,24 @@
   // Canonical definitions for all 88 books / declarations across the 5 Standard Works
   const BOOKS = [
     // --- BOOK OF MORMON (bofm) ---
-    { canonical: "1 Nephi", volume: "bofm", slug: "1-ne", chapters: 22, aliases: ["1 Nephi", "1 Ne", "1st Nephi", "First Nephi", "I Nephi", "1Nephi", "1Ne"] },
-    { canonical: "2 Nephi", volume: "bofm", slug: "2-ne", chapters: 33, aliases: ["2 Nephi", "2 Ne", "2nd Nephi", "Second Nephi", "II Nephi", "2Nephi", "2Ne"] },
+    { canonical: "1 Nephi", volume: "bofm", slug: "1-ne", chapters: 22, aliases: ["1 Nephi", "1 Ne", "1st Nephi", "1st Ne", "First Nephi", "I Nephi", "I Ne", "1Nephi", "1Ne"] },
+    { canonical: "2 Nephi", volume: "bofm", slug: "2-ne", chapters: 33, aliases: ["2 Nephi", "2 Ne", "2nd Nephi", "2nd Ne", "Second Nephi", "II Nephi", "II Ne", "2Nephi", "2Ne"] },
     { canonical: "Jacob", volume: "bofm", slug: "jacob", chapters: 7, aliases: ["Jacob", "Jac"] },
     { canonical: "Enos", volume: "bofm", slug: "enos", chapters: 1, aliases: ["Enos"] },
     { canonical: "Jarom", volume: "bofm", slug: "jarom", chapters: 1, aliases: ["Jarom", "Jar"] },
     { canonical: "Omni", volume: "bofm", slug: "omni", chapters: 1, aliases: ["Omni"] },
-    { canonical: "Words of Mormon", volume: "bofm", slug: "w-of-m", chapters: 1, aliases: ["Words of Mormon", "W of M", "WofM", "Words of Morm"] },
+    { canonical: "Words of Mormon", volume: "bofm", slug: "w-of-m", chapters: 1, aliases: ["Words of Mormon", "W. of M.", "W of M", "WofM", "Words of Morm"] },
     { canonical: "Mosiah", volume: "bofm", slug: "mosiah", chapters: 29, aliases: ["Mosiah", "Mos"] },
     { canonical: "Alma", volume: "bofm", slug: "alma", chapters: 63, aliases: ["Alma"] },
     { canonical: "Helaman", volume: "bofm", slug: "hel", chapters: 16, aliases: ["Helaman", "Hel"] },
-    { canonical: "3 Nephi", volume: "bofm", slug: "3-ne", chapters: 30, aliases: ["3 Nephi", "3 Ne", "3rd Nephi", "Third Nephi", "III Nephi", "3Nephi", "3Ne"] },
-    { canonical: "4 Nephi", volume: "bofm", slug: "4-ne", chapters: 1, aliases: ["4 Nephi", "4 Ne", "4th Nephi", "Fourth Nephi", "IV Nephi", "4Nephi", "4Ne"] },
+    { canonical: "3 Nephi", volume: "bofm", slug: "3-ne", chapters: 30, aliases: ["3 Nephi", "3 Ne", "3rd Nephi", "3rd Ne", "Third Nephi", "III Nephi", "III Ne", "3Nephi", "3Ne"] },
+    { canonical: "4 Nephi", volume: "bofm", slug: "4-ne", chapters: 1, aliases: ["4 Nephi", "4 Ne", "4th Nephi", "4th Ne", "Fourth Nephi", "IV Nephi", "IV Ne", "4Nephi", "4Ne"] },
     { canonical: "Mormon", volume: "bofm", slug: "morm", chapters: 9, aliases: ["Mormon", "Morm"] },
     { canonical: "Ether", volume: "bofm", slug: "ether", chapters: 15, aliases: ["Ether", "Eth"] },
     { canonical: "Moroni", volume: "bofm", slug: "moro", chapters: 10, aliases: ["Moroni", "Moro", "Mroni"] },
 
     // --- DOCTRINE AND COVENANTS (dc-testament) ---
-    { canonical: "D&C", volume: "dc-testament", slug: "dc", chapters: 138, aliases: ["Doctrine and Covenants", "Doctrine & Covenants", "D&C", "D. & C.", "D.&C.", "D & C", "D.C.", "DC"] },
+    { canonical: "D&C", volume: "dc-testament", slug: "dc", chapters: 138, aliases: ["Doctrine and Covenants", "Doctrine & Covenants", "D&C", "D. & C.", "D.&C.", "D & C", "D and C", "D.C.", "DC"] },
     { canonical: "Official Declaration", volume: "dc-testament", slug: "od", chapters: 2, noVerses: true, aliases: ["Official Declaration", "OD", "O.D."] },
 
     // --- PEARL OF GREAT PRICE (pgp) ---
@@ -46,14 +46,14 @@
     { canonical: "Abraham", volume: "pgp", slug: "abr", chapters: 5, aliases: ["Abraham", "Abr"] },
     { canonical: "Joseph Smith—Matthew", volume: "pgp", slug: "js-m", chapters: 1, aliases: ["Joseph Smith—Matthew", "Joseph Smith-Matthew", "Joseph Smith Matthew", "JS—M", "JS-M", "JSM"] },
     { canonical: "Joseph Smith—History", volume: "pgp", slug: "js-h", chapters: 1, aliases: ["Joseph Smith—History", "Joseph Smith-History", "Joseph Smith History", "JS—H", "JS-H", "JSH"] },
-    { canonical: "Articles of Faith", volume: "pgp", slug: "a-of-f", chapters: 1, maxArticles: 13, aliases: ["Articles of Faith", "Article of Faith", "A of F", "AofF", "AF"] },
+    { canonical: "Articles of Faith", volume: "pgp", slug: "a-of-f", chapters: 1, maxArticles: 13, aliases: ["Articles of Faith", "Article of Faith", "A. of F.", "A of F", "AofF", "AF"] },
 
     // --- OLD TESTAMENT (ot) ---
-    { canonical: "Genesis", volume: "ot", slug: "gen", chapters: 50, aliases: ["Genesis", "Gen"] },
+    { canonical: "Genesis", volume: "ot", slug: "gen", chapters: 50, aliases: ["Genesis", "Gen", "Gn"] },
     { canonical: "Exodus", volume: "ot", slug: "ex", chapters: 40, aliases: ["Exodus", "Ex", "Exod"] },
     { canonical: "Leviticus", volume: "ot", slug: "lev", chapters: 27, aliases: ["Leviticus", "Lev"] },
     { canonical: "Numbers", volume: "ot", slug: "num", chapters: 36, aliases: ["Numbers", "Num"] },
-    { canonical: "Deuteronomy", volume: "ot", slug: "deut", chapters: 34, aliases: ["Deuteronomy", "Deut"] },
+    { canonical: "Deuteronomy", volume: "ot", slug: "deut", chapters: 34, aliases: ["Deuteronomy", "Deut", "Deu", "Dt"] },
     { canonical: "Joshua", volume: "ot", slug: "josh", chapters: 24, aliases: ["Joshua", "Josh"] },
     { canonical: "Judges", volume: "ot", slug: "judg", chapters: 21, aliases: ["Judges", "Judg"] },
     { canonical: "Ruth", volume: "ot", slug: "ruth", chapters: 4, aliases: ["Ruth"] },
@@ -67,14 +67,14 @@
     { canonical: "Nehemiah", volume: "ot", slug: "neh", chapters: 13, aliases: ["Nehemiah", "Neh"] },
     { canonical: "Esther", volume: "ot", slug: "esth", chapters: 10, aliases: ["Esther", "Esth"] },
     { canonical: "Job", volume: "ot", slug: "job", chapters: 42, aliases: ["Job"] },
-    { canonical: "Psalms", volume: "ot", slug: "ps", chapters: 150, aliases: ["Psalms", "Psalm", "Ps", "Psa"] },
+    { canonical: "Psalm", volume: "ot", slug: "ps", chapters: 150, aliases: ["Psalms", "Psalm", "Ps", "Psa"] },
     { canonical: "Proverbs", volume: "ot", slug: "prov", chapters: 31, aliases: ["Proverbs", "Prov"] },
     { canonical: "Ecclesiastes", volume: "ot", slug: "eccl", chapters: 12, aliases: ["Ecclesiastes", "Eccl", "Eccles", "Ecc"] },
     { canonical: "Song of Solomon", volume: "ot", slug: "song", chapters: 8, aliases: ["Song of Solomon", "Song of Songs", "Song of Sol", "Song"] },
     { canonical: "Isaiah", volume: "ot", slug: "isa", chapters: 66, aliases: ["Isaiah", "Isa"] },
     { canonical: "Jeremiah", volume: "ot", slug: "jer", chapters: 52, aliases: ["Jeremiah", "Jer"] },
     { canonical: "Lamentations", volume: "ot", slug: "lam", chapters: 5, aliases: ["Lamentations", "Lam"] },
-    { canonical: "Ezekiel", volume: "ot", slug: "ezek", chapters: 48, aliases: ["Ezekiel", "Ezek"] },
+    { canonical: "Ezekiel", volume: "ot", slug: "ezek", chapters: 48, aliases: ["Ezekiel", "Ezek", "Eze"] },
     { canonical: "Daniel", volume: "ot", slug: "dan", chapters: 12, aliases: ["Daniel", "Dan"] },
     { canonical: "Hosea", volume: "ot", slug: "hosea", chapters: 14, aliases: ["Hosea", "Hos"] },
     { canonical: "Joel", volume: "ot", slug: "joel", chapters: 3, aliases: ["Joel"] },
@@ -126,10 +126,10 @@
     "mark", "john", "james", "luke", "ruth", "daniel", "amos", "joel", "jude", "titus",
     "moses", "jacob", "esther", "job", "acts", "numbers", "song", "ex", "dan", "jon",
     "mic", "mal", "mat", "mt", "mk", "lk", "jn", "rom", "gal", "col", "tit", "rev",
-    "gen", "num", "esth", "prov", "lam", "hos", "hab", "hag", "af", "od", "eth",
+    "gen", "gn", "num", "esth", "prov", "lam", "hos", "hab", "hag", "af", "od", "eth",
     "hel", "mos", "jac", "jar", "abr", "php", "phil", "heb", "jas", "nah", "zeph",
-    "zech", "obad", "ps", "psa", "ecc", "eccl", "isa", "jer", "ezek", "neh", "josh",
-    "judg", "lev", "deut", "exod", "eph", "morm", "moro", "dc"
+    "zech", "obad", "ps", "psa", "ecc", "eccl", "isa", "jer", "ezek", "eze", "neh", "josh",
+    "judg", "lev", "deut", "deu", "dt", "exod", "eph", "morm", "moro", "dc"
   ]);
 
   // Time words immediately after chapter:verse indicate clock time / duration rather than scripture
@@ -139,7 +139,7 @@
   const BLOCK_OPT_OUT_REGEX = /^[ \t]*scripture-link::[ \t]*false\b/im;
 
   // Ultra-short aliases skipped for bare chapter-only matching to prevent false positives (e.g. "Ex 2", "AF 4")
-  const AMBIGUOUS_CHAPTER_ONLY_ALIASES = new Set(["ex", "af", "mk", "lk", "jn", "mt"]);
+  const AMBIGUOUS_CHAPTER_ONLY_ALIASES = new Set(["ex", "af", "mk", "lk", "jn", "mt", "dt", "gn"]);
 
   // Normalize alias for lookup (lowercase, remove periods, normalize dashes and whitespace)
   function normalizeBookKey(str) {
@@ -171,20 +171,32 @@
   rawAliases.sort((a, b) => b.length - a.length);
 
   for (const alias of rawAliases) {
-    // Allow optional period after abbreviations and flexible whitespace/dashes
-    const pattern = escapeRegex(alias)
+    // Strip trailing period before adding optional `\.?` so aliases like "D.C." never match "D.C.."
+    const baseAlias = alias.replace(/\.+$/, "");
+    const pattern = escapeRegex(baseAlias)
       .replace(/\s+/g, "\\s+")
       .replace(/[-—–]/g, "[\\-—–]");
     ALL_ALIASES_REGEX_PARTS.push(pattern + "\\.?");
   }
 
   const BOOK_PATTERN = ALL_ALIASES_REGEX_PARTS.join("|");
-  // Prevent comma verse lists (e.g. "Mos. 2:17, 1 Nephi 3:7" or "Mos. 2:17, 1st Cor. 13:4")
+  const MAX_STANDARD_VERSES = 176;
+  // Prevent comma verse lists (e.g. "Mos. 2:17, 1 Nephi 3:7" or "1 Nephi 3:1 - 2 Nephi 2:25")
   // from greedily consuming the leading digit of a numbered book or chapter:verse ref.
   const NUMBERED_BOOK_LOOKAHEAD =
     "(?![a-zA-Z]|\\s*:|\\s+(?:Nephi|Ne|Samuel|Sam|Kings|Kgs|Chronicles|Chron|Chr|Corinthians|Cor|Thessalonians|Thess|Thes|Timothy|Tim|Peter|Pet|John|Jn)\\b)";
   const VERSE_LIST_PATTERN =
-    `\\d+(?:\\s*[\\-—–]\\s*\\d+)?(?:\\s*,\\s*\\d+${NUMBERED_BOOK_LOOKAHEAD}(?:\\s*[\\-—–]\\s*\\d+${NUMBERED_BOOK_LOOKAHEAD})?)*`;
+    `\\d+(?:\\s*[\\-—–]\\s*\\d+${NUMBERED_BOOK_LOOKAHEAD})?(?:\\s*,\\s*\\d+${NUMBERED_BOOK_LOOKAHEAD}(?:\\s*[\\-—–]\\s*\\d+${NUMBERED_BOOK_LOOKAHEAD})?)*`;
+
+  function sanitizeLang(lang) {
+    const trimmed = typeof lang === "string" ? lang.trim() : "";
+    return /^[a-z]{3}$/i.test(trimmed) ? trimmed.toLowerCase() : "eng";
+  }
+
+  function sanitizeIcon(icon) {
+    const raw = typeof icon === "string" ? icon : "";
+    return raw.replace(/[\[\]]/g, "").trim() || "📖";
+  }
 
   /**
    * Builds the Gospel Library URL for a given book, chapter, and verse spec.
@@ -192,7 +204,7 @@
    * snaps and highlights directly to the target verse.
    */
   function buildGospelLibraryUrl(book, chapter, verseSpec, lang = "eng", useAppProtocol = false) {
-    const cleanLang = (lang || "eng").trim() || "eng";
+    const cleanLang = sanitizeLang(lang);
     const base = useAppProtocol
       ? `gospellibrary://content/scriptures/${book.volume}/${book.slug}/${chapter}`
       : `https://www.churchofjesuschrist.org/study/scriptures/${book.volume}/${book.slug}/${chapter}`;
@@ -271,7 +283,7 @@
   function parseGospelLibraryUrl(url) {
     if (!url || typeof url !== "string") return null;
     const match = url.match(
-      /(?:https?:\/\/(?:www\.)?churchofjesuschrist\.org\/study\/scriptures|gospellibrary:\/\/content\/scriptures)\/([^/?#]+)\/([^/?#]+)\/(\d+)(?:\?([^#]*))?(?:#.*)?$/i
+      /(?:https?:\/\/(?:www\.)?churchofjesuschrist\.org\/study\/scriptures|gospellibrary:\/\/content\/scriptures)\/([^/?#]+)\/([^/?#]+)\/(\d+)\/?(?:\?([^#]*))?(?:#([^#\s]*))?$/i
     );
     if (!match) return null;
 
@@ -280,45 +292,98 @@
 
     const chapter = match[3];
     const query = match[4] || "";
+    const fragment = match[5] || "";
     const idMatch = query.match(/(?:^|&)id=([^&]+)/i);
-    if (!idMatch || book.noVerses) {
+    if (book.noVerses) {
       return `${book.canonical} ${chapter}`;
     }
 
-    const rawId = decodeURIComponent(idMatch[1]);
-    const verses = rawId
-      .split(",")
-      .map((part) => {
-        const rangeMatch = part.trim().match(/^p(\d+)-p(\d+)$/i);
-        if (rangeMatch) return `${rangeMatch[1]}-${rangeMatch[2]}`;
-        const singleMatch = part.trim().match(/^p(\d+)$/i);
-        if (singleMatch) return singleMatch[1];
-        return null;
-      })
-      .filter(Boolean)
-      .join(", ");
+    let verses = "";
+    if (idMatch) {
+      const rawId = decodeURIComponent(idMatch[1]);
+      verses = rawId
+        .split(",")
+        .map((part) => {
+          const rangeMatch = part.trim().match(/^p(\d+)-p(\d+)$/i);
+          if (rangeMatch) return `${rangeMatch[1]}-${rangeMatch[2]}`;
+          const singleMatch = part.trim().match(/^p(\d+)$/i);
+          if (singleMatch) return singleMatch[1];
+          return null;
+        })
+        .filter(Boolean)
+        .join(", ");
+    }
+
+    if (!verses && fragment) {
+      const fragRange = fragment.trim().match(/^p(\d+)-p(\d+)$/i);
+      const fragSingle = fragment.trim().match(/^p(\d+)$/i);
+      if (fragRange) {
+        verses = `${fragRange[1]}-${fragRange[2]}`;
+      } else if (fragSingle) {
+        verses = fragSingle[1];
+      }
+    }
 
     if (!verses) return `${book.canonical} ${chapter}`;
     return `${book.canonical} ${chapter}:${verses}`;
   }
 
-  function areAllArticleNumbersValid(verseSpec, maxArticles) {
-    if (hasInvalidNumberFormat(verseSpec)) return false;
-    const nums = verseSpec.match(/\d+/g);
-    if (!nums || nums.length === 0) return false;
-    return nums.every((n) => {
-      const val = Number(n);
-      return val >= 1 && val <= maxArticles;
-    });
+  /**
+   * Validates a comma-separated verse/article list for format, upper bound,
+   * and strictly ascending order across items. Returns the valid leading
+   * portion plus any invalid trailing text (starting at the comma), or null
+   * if the first item itself is invalid.
+   */
+  function validateAndSplitVerseList(verseSpec, maxVerse) {
+    if (!verseSpec || typeof verseSpec !== "string") return null;
+    const segRegex = /[^,]+/g;
+    let m;
+    let prevEnd = 0;
+    let validEnd = 0;
+    let validCount = 0;
+
+    while ((m = segRegex.exec(verseSpec)) !== null) {
+      const rawSeg = m[0];
+      const trimmed = rawSeg.trim();
+      if (!trimmed || hasInvalidNumberFormat(trimmed)) {
+        break;
+      }
+      let start;
+      let end;
+      const rangeMatch = trimmed.match(/^(\d+)\s*[-—–]\s*(\d+)$/);
+      if (rangeMatch) {
+        start = Number(rangeMatch[1]);
+        end = Number(rangeMatch[2]);
+      } else if (/^\d+$/.test(trimmed)) {
+        start = Number(trimmed);
+        end = start;
+      } else {
+        break;
+      }
+      if (start < 1 || end > maxVerse || end < start || start <= prevEnd) {
+        break;
+      }
+      prevEnd = end;
+      const trailingWs = rawSeg.length - rawSeg.trimEnd().length;
+      validEnd = m.index + rawSeg.length - trailingWs;
+      validCount++;
+    }
+
+    if (validCount === 0) return null;
+    return {
+      validSpec: verseSpec.slice(0, validEnd),
+      trailingText: verseSpec.slice(validEnd),
+      validCount
+    };
   }
 
   /**
    * Formats a validated scripture reference into Hybrid or Direct Markdown.
    */
   function formatSingleReference(book, chapter, verseSpec, endChapter, endVerse, hadOpenBrackets, options = {}) {
-    const icon = options.icon || "📖";
+    const icon = sanitizeIcon(typeof options.icon === "string" ? options.icon : options.linkIcon);
     const linkStyle = options.linkStyle || "hybrid";
-    const lang = options.lang || "eng";
+    const lang = sanitizeLang(options.lang);
     const useAppProtocol = Boolean(options.useAppProtocol);
     const nodePrefix = typeof options.nodePrefix === "string" ? options.nodePrefix : "";
     const nodeGranularity = options.nodeGranularity === "chapter" ? "chapter" : "verse";
@@ -338,7 +403,8 @@
 
     const url = buildGospelLibraryUrl(book, chapter, normalizedVerses, lang, useAppProtocol);
 
-    const useDirect = linkStyle === "direct" && (!hadOpenBrackets || triggerMode === "brackets");
+    const useDirect =
+      linkStyle === "direct" && (!hadOpenBrackets || triggerMode === "brackets" || Boolean(options.manual));
     if (useDirect) {
       return {
         canonicalRef,
@@ -370,24 +436,34 @@
     };
   }
 
+  function hasBlockOptOut(text) {
+    const withoutCodeFences = text
+      .replace(/```[\s\S]*?```/g, "")
+      .replace(/~~~[\s\S]*?~~~/g, "");
+    return BLOCK_OPT_OUT_REGEX.test(withoutCodeFences);
+  }
+
   /**
    * Collects character intervals [start, end] that should never be modified:
-   * fenced code blocks, inline code, Logseq macros/queries, property lines,
-   * HTML tags, hashtag wikilinks, and (when linking) existing Markdown links/URLs.
+   * fenced code blocks, inline code, Logseq macros/queries/Org blocks, property lines,
+   * HTML tags, hashtag wikilinks, and optionally Markdown links and bare URLs.
    */
-  function getProtectedRanges(text, includeLinks = true) {
+  function getProtectedRanges(text, includeLinks = true, includeBareUrls = includeLinks) {
     const ranges = [];
     const patterns = [
       /```[\s\S]*?```/g,
       /~~~[\s\S]*?~~~/g,
       /`[^`\n]+`/g,
       /\{\{[\s\S]*?\}\}/g,
+      /#\+BEGIN_(?:QUERY|SRC|QUOTE|EXAMPLE|EXPORT|COMMENT)\b[\s\S]*?#\+END_(?:QUERY|SRC|QUOTE|EXAMPLE|EXPORT|COMMENT)\b/gi,
       /^[ \t]*[A-Za-z0-9_-]+::.*$/gm,
-      /<[^>]+>/g,
+      /<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^>]*)?\/?>/g,
       /#\[\[[^\]]+\]\]/g
     ];
     if (includeLinks) {
       patterns.push(/\[[^\]]*\]\([^)]+\)/g);
+    }
+    if (includeBareUrls) {
       patterns.push(/(?:https?:\/\/|gospellibrary:\/\/)[^\s)<>]+/gi);
     }
 
@@ -435,10 +511,19 @@
     const book = ALIAS_MAP.get(normalizeBookKey(rawBook));
     if (!book) return null;
 
+    if (hasInvalidNumberFormat(chapter)) return null;
+
     if (trailingChapterSpec) {
       if (book.maxArticles) {
         const combined = `${chapter}${trailingChapterSpec}`;
-        if (!areAllArticleNumbersValid(combined, book.maxArticles)) return null;
+        const parsedAoF = validateAndSplitVerseList(combined, book.maxArticles);
+        if (!parsedAoF || parsedAoF.trailingText) return null;
+        chapter = "1";
+        rawVerses = combined;
+      } else if (!book.noVerses && book.chapters === 1) {
+        const combined = `${chapter}${trailingChapterSpec}`;
+        const parsedSingle = validateAndSplitVerseList(combined, MAX_STANDARD_VERSES);
+        if (!parsedSingle || parsedSingle.trailingText) return null;
         chapter = "1";
         rawVerses = combined;
       } else {
@@ -449,17 +534,40 @@
       if (artNum < 1 || artNum > book.maxArticles) return null;
       chapter = "1";
       rawVerses = String(artNum);
+    } else if (!rawVerses && !book.noVerses && book.chapters === 1) {
+      const num = Number(chapter);
+      if (num > 1 && num <= MAX_STANDARD_VERSES) {
+        chapter = "1";
+        rawVerses = String(num);
+      } else if (options.allowSingleChapterShorthand && !options.linkChaptersOnly && num === 1) {
+        chapter = "1";
+        rawVerses = "1";
+      }
     }
 
     const chapterNum = Number(chapter);
     if (!isValidChapter(book, chapterNum)) return null;
 
+    if (book.noVerses && rawVerses) return null;
+
+    const maxVerse = book.maxArticles ? book.maxArticles : MAX_STANDARD_VERSES;
     if (endChapter) {
+      if (
+        hasInvalidNumberFormat(rawVerses) ||
+        hasInvalidNumberFormat(endChapter) ||
+        hasInvalidNumberFormat(endVerse)
+      ) {
+        return null;
+      }
       const endChapterNum = Number(endChapter);
       if (!isValidChapter(book, endChapterNum) || endChapterNum <= chapterNum) return null;
+      const v1 = Number(rawVerses);
+      const v2 = Number(endVerse);
+      if (v1 < 1 || v1 > maxVerse || v2 < 1 || v2 > maxVerse) return null;
+    } else if (rawVerses) {
+      const parsedVerses = validateAndSplitVerseList(rawVerses, maxVerse);
+      if (!parsedVerses || parsedVerses.trailingText) return null;
     }
-
-    if (book.noVerses && rawVerses) return null;
 
     const formatted = formatSingleReference(
       book,
@@ -514,7 +622,7 @@
   function buildInlineScriptureRegex(nodePrefix) {
     const prefixPart = nodePrefix ? `(${escapeRegex(nodePrefix)})?` : "((?!))?";
     return new RegExp(
-      `(\\[\\[\\s*)?${prefixPart}\\b(${BOOK_PATTERN})\\s+(?:` +
+      `(\\[\\[\\s*)?${prefixPart}(${BOOK_PATTERN})\\s+(?:` +
         `(\\d+):(\\d+)\\s*[\\-—–]\\s*(\\d+):(\\d+)` +
         `|(\\d+):(${VERSE_LIST_PATTERN})(${CONTINUATION_PATTERN})?` +
         `|(${VERSE_LIST_PATTERN})(?!\\s*[:.]\\d)` +
@@ -528,6 +636,17 @@
   const EXISTING_GOSPEL_LINK_REGEX =
     /(?:churchofjesuschrist\.org\/study\/scriptures|gospellibrary:\/\/content\/scriptures)/i;
 
+  function passesBoundaryCheck(before, matchedPrefix, hadOpenBrackets, fullString, offset, openBrackets) {
+    if (!hadOpenBrackets) {
+      return !/[\w\-/.]$/.test(before);
+    }
+    if (matchedPrefix) {
+      return true;
+    }
+    const bookStart = offset + (openBrackets ? openBrackets.length : 0);
+    return bookStart === 0 || !/\w/.test(fullString[bookStart - 1]);
+  }
+
   function blockHasUnambiguousRef(text, protectedRanges, inlineRegex) {
     if (EXISTING_GOSPEL_LINK_REGEX.test(text)) {
       return true;
@@ -538,19 +657,31 @@
       const start = m.index;
       const end = start + m[0].length;
       if (isInsideRanges(start, end, protectedRanges)) continue;
+      if (Boolean(m[1]) !== Boolean(m[12])) continue;
+      if (m[2] && !m[1]) continue;
+
+      const hadOpenBrackets = Boolean(m[1]);
+      const before = text.slice(0, start);
+      const after = text.slice(end);
+      if (!passesBoundaryCheck(before, m[2], hadOpenBrackets, text, start, m[1])) continue;
+      if (!hadOpenBrackets && (/^[\w:]/.test(after) || TIME_FOLLOW_REGEX.test(after))) continue;
+      if (hadOpenBrackets && m[11] !== undefined && /^:\d/.test(after)) continue;
+
       const rawBook = m[3];
       const bookKey = normalizeBookKey(rawBook);
       const book = ALIAS_MAP.get(bookKey);
       if (!book || AMBIGUOUS_ALIASES.has(bookKey)) continue;
 
+      const maxVerse = book.maxArticles ? book.maxArticles : MAX_STANDARD_VERSES;
       const crossChap1 = m[4];
       const stdChap = m[8];
-      const after = text.slice(end);
-      if (!m[1] && (/^[\w:]/.test(after) || TIME_FOLLOW_REGEX.test(after))) continue;
+      const bareSpec = m[11];
 
       if (crossChap1 !== undefined && !book.noVerses) {
         const c1 = Number(crossChap1);
         const c2 = Number(m[6]);
+        const v1 = Number(m[5]);
+        const v2 = Number(m[7]);
         if (
           !hasInvalidNumberFormat(crossChap1) &&
           !hasInvalidNumberFormat(m[5]) &&
@@ -558,18 +689,40 @@
           !hasInvalidNumberFormat(m[7]) &&
           isValidChapter(book, c1) &&
           isValidChapter(book, c2) &&
-          c2 > c1
+          c2 > c1 &&
+          v1 >= 1 &&
+          v1 <= maxVerse &&
+          v2 >= 1 &&
+          v2 <= maxVerse
         ) {
           return true;
         }
       } else if (stdChap !== undefined && !book.noVerses) {
         const cNum = Number(stdChap);
+        const parsedVerses = validateAndSplitVerseList(m[9], maxVerse);
         if (
           !hasInvalidNumberFormat(stdChap) &&
-          !hasInvalidNumberFormat(m[9]) &&
-          isValidChapter(book, cNum)
+          isValidChapter(book, cNum) &&
+          parsedVerses &&
+          (!parsedVerses.trailingText || !hadOpenBrackets)
         ) {
           return true;
+        }
+      } else if (bareSpec !== undefined) {
+        if (book.noVerses && /^\d+$/.test(bareSpec.trim()) && isValidChapter(book, Number(bareSpec.trim()))) {
+          return true;
+        }
+        if (book.maxArticles) {
+          const parsedAoF = validateAndSplitVerseList(bareSpec, book.maxArticles);
+          if (parsedAoF && (!parsedAoF.trailingText || !hadOpenBrackets)) {
+            return true;
+          }
+        }
+        if (hadOpenBrackets && !book.noVerses && !book.maxArticles && book.chapters === 1) {
+          const parsedSingle = validateAndSplitVerseList(bareSpec, MAX_STANDARD_VERSES);
+          if (parsedSingle && !parsedSingle.trailingText) {
+            return true;
+          }
         }
       }
     }
@@ -581,7 +734,7 @@
       return { text, changed: false, count: 0, replacedPages: [] };
     }
 
-    if (BLOCK_OPT_OUT_REGEX.test(text)) {
+    if (hasBlockOptOut(text)) {
       return { text, changed: false, count: 0, replacedPages: [] };
     }
 
@@ -658,9 +811,13 @@
         const before = fullString.slice(0, offset);
         const after = fullString.slice(matchEnd);
 
-        // 2. Skip if already followed by a Gospel Library link (supports both verse and chapter granularity)
+        if (!passesBoundaryCheck(before, matchedPrefix, hadOpenBrackets, fullString, offset, openBrackets)) {
+          return fullMatch;
+        }
+
+        // 2. Skip if already followed by a Gospel Library scripture link (supports both verse and chapter granularity)
         if (
-          /^(?::[\d,\s\-—–:]+)?\s*\[[^\]]*\]\((?:https?:\/\/(?:www\.)?churchofjesuschrist\.org|gospellibrary:\/\/)/i.test(
+          /^(?::[\d,\s\-—–:]+)?\s*\[[^\]]*\]\((?:https?:\/\/(?:www\.)?churchofjesuschrist\.org\/study\/scriptures\/|gospellibrary:\/\/content\/scriptures\/)/i.test(
             after
           )
         ) {
@@ -684,6 +841,8 @@
         const book = ALIAS_MAP.get(bookKey);
         if (!book) return fullMatch;
 
+        const maxVerse = book.maxArticles ? book.maxArticles : MAX_STANDARD_VERSES;
+
         // Case A: Cross-chapter range (e.g. Alma 32:21-33:1)
         if (crossChap1 !== undefined) {
           if (
@@ -696,7 +855,17 @@
           }
           const c1 = Number(crossChap1);
           const c2 = Number(crossChap2);
-          if (!isValidChapter(book, c1) || !isValidChapter(book, c2) || c2 <= c1) {
+          const v1 = Number(crossVerse1);
+          const v2 = Number(crossVerse2);
+          if (
+            !isValidChapter(book, c1) ||
+            !isValidChapter(book, c2) ||
+            c2 <= c1 ||
+            v1 < 1 ||
+            v1 > maxVerse ||
+            v2 < 1 ||
+            v2 > maxVerse
+          ) {
             return fullMatch;
           }
           if (book.noVerses) return fullMatch;
@@ -719,22 +888,135 @@
 
         // Case B: Standard chapter:verses (+ optional semicolon continuations)
         if (stdChap !== undefined) {
-          if (hasInvalidNumberFormat(stdChap) || hasInvalidNumberFormat(stdVerses)) {
+          if (hasInvalidNumberFormat(stdChap)) {
             return fullMatch;
           }
           const cNum = Number(stdChap);
           if (!isValidChapter(book, cNum) || book.noVerses) {
             return fullMatch;
           }
-          const hasRangeOrList = /[-—–,]/.test(stdVerses);
-          if (!passesSmartCheck(bookKey, rawBook, hasRangeOrList, hadOpenBrackets)) {
+          const primaryParsed = validateAndSplitVerseList(stdVerses, maxVerse);
+          if (!primaryParsed) {
+            return fullMatch;
+          }
+          if (primaryParsed.trailingText && hadOpenBrackets) {
             return fullMatch;
           }
 
+          if (continuations && hadOpenBrackets) {
+            const rawParts = continuations.split(";").slice(1);
+            const validatedParts = [];
+            for (const part of rawParts) {
+              const trimmed = part.trim();
+              const m = trimmed.match(new RegExp(`^(\\d+):(${VERSE_LIST_PATTERN})$`));
+              if (!m || hasInvalidNumberFormat(m[1]) || !isValidChapter(book, Number(m[1]))) {
+                return fullMatch;
+              }
+              const partParsed = validateAndSplitVerseList(m[2], maxVerse);
+              if (!partParsed || partParsed.trailingText) {
+                return fullMatch;
+              }
+              validatedParts.push({ chapter: m[1], verses: partParsed.validSpec });
+            }
+
+            const primaryFormatted = formatSingleReference(
+              book,
+              stdChap,
+              primaryParsed.validSpec,
+              null,
+              null,
+              hadOpenBrackets,
+              options
+            );
+            const rawTarget = fullMatch.slice(openBrackets.length, fullMatch.length - closeBrackets.length).trim();
+            if (rawTarget) {
+              replacedPages.push({ rawTarget, newTarget: null });
+            }
+            count += 1 + validatedParts.length;
+            const outputs = [primaryFormatted.markdown];
+            for (const p of validatedParts) {
+              outputs.push(
+                formatSingleReference(book, p.chapter, p.verses, null, null, hadOpenBrackets, options).markdown
+              );
+            }
+            return outputs.join("; ");
+          }
+
+          if (continuations && !hadOpenBrackets) {
+            if (primaryParsed.trailingText) {
+              const hasRangeOrList = /[-—–,]/.test(primaryParsed.validSpec);
+              if (!passesSmartCheck(bookKey, rawBook, hasRangeOrList, false)) {
+                return fullMatch;
+              }
+              const primaryFormatted = formatSingleReference(
+                book,
+                stdChap,
+                primaryParsed.validSpec,
+                null,
+                null,
+                false,
+                options
+              );
+              count++;
+              return `${primaryFormatted.markdown}${primaryParsed.trailingText}${continuations}`;
+            }
+
+            const rawParts = continuations.split(";").slice(1);
+            const evaluatedParts = rawParts.map((part) => {
+              const trimmed = part.trim();
+              const m = trimmed.match(new RegExp(`^(\\d+):(${VERSE_LIST_PATTERN})$`));
+              if (m && !hasInvalidNumberFormat(m[1]) && isValidChapter(book, Number(m[1]))) {
+                const partParsed = validateAndSplitVerseList(m[2], maxVerse);
+                if (partParsed) {
+                  return { valid: true, chapter: m[1], validSpec: partParsed.validSpec, trailingText: partParsed.trailingText, trimmed };
+                }
+              }
+              return { valid: false, trimmed };
+            });
+
+            const hasRangeOrList = /[-—–,]/.test(primaryParsed.validSpec) || evaluatedParts.some((p) => p.valid);
+            if (!passesSmartCheck(bookKey, rawBook, hasRangeOrList, false)) {
+              return fullMatch;
+            }
+
+            const primaryFormatted = formatSingleReference(
+              book,
+              stdChap,
+              primaryParsed.validSpec,
+              null,
+              null,
+              false,
+              options
+            );
+            count++;
+            let out = primaryFormatted.markdown;
+            for (let i = 0; i < evaluatedParts.length; i++) {
+              const p = evaluatedParts[i];
+              if (p.valid) {
+                count++;
+                out += `; ${formatSingleReference(book, p.chapter, p.validSpec, null, null, false, options).markdown}`;
+                if (p.trailingText) {
+                  out += p.trailingText;
+                  for (let j = i + 1; j < evaluatedParts.length; j++) {
+                    out += `; ${evaluatedParts[j].trimmed}`;
+                  }
+                  break;
+                }
+              } else {
+                out += `; ${p.trimmed}`;
+              }
+            }
+            return out;
+          }
+
+          const hasRangeOrList = /[-—–,]/.test(primaryParsed.validSpec);
+          if (!passesSmartCheck(bookKey, rawBook, hasRangeOrList, hadOpenBrackets)) {
+            return fullMatch;
+          }
           const primaryFormatted = formatSingleReference(
             book,
             stdChap,
-            stdVerses,
+            primaryParsed.validSpec,
             null,
             null,
             hadOpenBrackets,
@@ -742,39 +1024,18 @@
           );
           recordBracketReplacement(openBrackets, closeBrackets, fullMatch, primaryFormatted);
           count++;
-
-          if (continuations && !hadOpenBrackets) {
-            const parts = continuations.split(";").slice(1);
-            let out = primaryFormatted.markdown;
-            for (const part of parts) {
-              const trimmed = part.trim();
-              const m = trimmed.match(new RegExp(`^(\\d+):(${VERSE_LIST_PATTERN})$`));
-              if (
-                m &&
-                !hasInvalidNumberFormat(m[1]) &&
-                !hasInvalidNumberFormat(m[2]) &&
-                isValidChapter(book, Number(m[1]))
-              ) {
-                count++;
-                out += `; ${formatSingleReference(book, m[1], m[2], null, null, false, options).markdown}`;
-              } else {
-                out += `; ${trimmed}`;
-              }
-            }
-            return out;
-          }
-
-          return primaryFormatted.markdown;
+          return `${primaryFormatted.markdown}${primaryParsed.trailingText}`;
         }
 
-        // Case C: Bare reference without `:` (Official Declaration, Articles of Faith, or chapter-only)
+        // Case C: Bare reference without `:` (Official Declaration, Articles of Faith, single-chapter shorthand, or chapter-only)
         if (bareSpec !== undefined) {
-          if (hasInvalidNumberFormat(bareSpec)) {
+          if (hadOpenBrackets && /^:\d/.test(after)) {
             return fullMatch;
           }
           const cleanBare = normalizeVerseDisplay(bareSpec);
 
           if (book.noVerses) {
+            if (hasInvalidNumberFormat(bareSpec)) return fullMatch;
             if (!/^\d+$/.test(cleanBare) || !isValidChapter(book, Number(cleanBare))) {
               return fullMatch;
             }
@@ -789,17 +1050,53 @@
 
           if (book.maxArticles) {
             if (bookKey === "af" && !hadOpenBrackets) return fullMatch;
-            if (!areAllArticleNumbersValid(cleanBare, book.maxArticles)) return fullMatch;
-            if (!passesSmartCheck(bookKey, rawBook, /[-—–,]/.test(cleanBare), hadOpenBrackets)) {
+            const parsedAoF = validateAndSplitVerseList(bareSpec, book.maxArticles);
+            if (!parsedAoF) return fullMatch;
+            if (parsedAoF.trailingText && hadOpenBrackets) return fullMatch;
+            if (!passesSmartCheck(bookKey, rawBook, /[-—–,]/.test(parsedAoF.validSpec), hadOpenBrackets)) {
               return fullMatch;
             }
-            const formatted = formatSingleReference(book, "1", cleanBare, null, null, hadOpenBrackets, options);
+            const formatted = formatSingleReference(
+              book,
+              "1",
+              parsedAoF.validSpec,
+              null,
+              null,
+              hadOpenBrackets,
+              options
+            );
+            recordBracketReplacement(openBrackets, closeBrackets, fullMatch, formatted);
+            count++;
+            return `${formatted.markdown}${parsedAoF.trailingText}`;
+          }
+
+          if (hadOpenBrackets && book.chapters === 1) {
+            if (options.linkChaptersOnly && cleanBare === "1") {
+              const formatted = formatSingleReference(book, "1", null, null, null, hadOpenBrackets, options);
+              recordBracketReplacement(openBrackets, closeBrackets, fullMatch, formatted);
+              count++;
+              return formatted.markdown;
+            }
+            const parsedSingleChap = validateAndSplitVerseList(bareSpec, MAX_STANDARD_VERSES);
+            if (!parsedSingleChap || parsedSingleChap.trailingText) {
+              return fullMatch;
+            }
+            const formatted = formatSingleReference(
+              book,
+              "1",
+              parsedSingleChap.validSpec,
+              null,
+              null,
+              hadOpenBrackets,
+              options
+            );
             recordBracketReplacement(openBrackets, closeBrackets, fullMatch, formatted);
             count++;
             return formatted.markdown;
           }
 
           if (options.linkChaptersOnly) {
+            if (hasInvalidNumberFormat(bareSpec)) return fullMatch;
             if (AMBIGUOUS_CHAPTER_ONLY_ALIASES.has(bookKey) && !hadOpenBrackets) {
               return fullMatch;
             }
@@ -838,12 +1135,27 @@
     "gi"
   );
 
+  function stripNodePrefix(cleanTarget, nodePrefix) {
+    if (typeof nodePrefix === "string" && nodePrefix.length > 0 && cleanTarget.startsWith(nodePrefix)) {
+      return cleanTarget.slice(nodePrefix.length).trim();
+    }
+    return cleanTarget.split("/").pop().trim();
+  }
+
+  function reconstructChapGranRef(parsedFromUrl, chapGranVerses) {
+    if (/:\d/.test(parsedFromUrl)) {
+      return parsedFromUrl.replace(/:\d+(?:[-—–,]\s*\d+)*$/, `:${chapGranVerses}`);
+    }
+    return `${parsedFromUrl}:${chapGranVerses}`;
+  }
+
   /**
    * Strips Gospel Library links (both hybrid `[[Ref]] [📖](url)` and direct `[Ref](url)`)
-   * back to plain canonical scripture text, preserving protected code/macro/property regions.
+   * back to plain canonical scripture text, preserving protected code/macro/property regions
+   * and custom prose links whose label is neither a scripture reference nor a UUID.
    * Falls back to parsing the Gospel Library URL when Logseq DB stores the wikilink as a UUID.
    */
-  function unlinkScripturesInText(text) {
+  function unlinkScripturesInText(text, options = {}) {
     if (!text || typeof text !== "string") {
       return { text, changed: false, count: 0, replacedPages: [] };
     }
@@ -869,32 +1181,50 @@
         if (isInsideRanges(offset, offset + fullMatch.length, protectedRanges)) {
           return fullMatch;
         }
-        count++;
         if (chapGranTarget !== undefined) {
           const cleanTarget = chapGranTarget.trim();
-          replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
-          const leaf = cleanTarget.split("/").pop().trim();
+          const leaf = stripNodePrefix(cleanTarget, options.nodePrefix);
           if (UUID_REGEX.test(leaf)) {
             const parsedFromUrl = parseGospelLibraryUrl(chapGranUrl);
             if (parsedFromUrl) {
-              return parsedFromUrl.replace(/:\d+(?:[-—–,]\s*\d+)*$/, `:${chapGranVerses}`);
+              count++;
+              replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
+              return reconstructChapGranRef(parsedFromUrl, chapGranVerses);
             }
+            return fullMatch;
           }
-          return `${leaf}:${chapGranVerses}`;
+          if (parseReference(`${leaf}:${chapGranVerses}`)) {
+            count++;
+            replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
+            return `${leaf}:${chapGranVerses}`;
+          }
+          return fullMatch;
         }
         if (hybridTarget !== undefined) {
           const cleanTarget = hybridTarget.trim();
-          replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
-          const leaf = cleanTarget.split("/").pop().trim();
+          const leaf = stripNodePrefix(cleanTarget, options.nodePrefix);
           if (UUID_REGEX.test(leaf)) {
+            count++;
+            replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
             return parseGospelLibraryUrl(hybridUrl) || leaf;
           }
-          return leaf;
+          if (parseReference(leaf, { allowSingleChapterShorthand: true })) {
+            count++;
+            replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
+            return leaf;
+          }
+          return fullMatch;
         }
-        if (UUID_REGEX.test(directLabel.trim())) {
-          return parseGospelLibraryUrl(directUrl) || directLabel;
+        const trimmedLabel = directLabel.trim();
+        if (UUID_REGEX.test(trimmedLabel)) {
+          count++;
+          return parseGospelLibraryUrl(directUrl) || trimmedLabel;
         }
-        return directLabel;
+        if (parseReference(trimmedLabel)) {
+          count++;
+          return trimmedLabel;
+        }
+        return fullMatch;
       }
     );
 
@@ -907,32 +1237,214 @@
   }
 
   /**
-   * Unlinks existing Gospel Library scripture links and re-links them using `options`.
+   * Reformats existing Gospel Library scripture links in-place using `options`,
+   * preserving unlinked prose, custom prose links, and protected regions.
    */
   function reformatScripturesInText(text, options = {}) {
     if (!text || typeof text !== "string") {
       return { text, changed: false, count: 0, replacedPages: [] };
     }
-    const unlinked = unlinkScripturesInText(text);
-    const relinked = linkScripturesInText(unlinked.text, { ...options, triggerMode: "all" });
-
-    // Only report previously linked pages as replaced if they are no longer linked in the new output
-    const survivingTargets = new Set();
-    const wikiScan = /\[\[([^\]]+)\]\]\s*(?::[\d,\s\-—–:]+)?\s*\[[^\]]*\]\((?:https?:\/\/(?:www\.)?churchofjesuschrist\.org\/study\/scriptures|gospellibrary:\/\/content\/scriptures)/gi;
-    let wm;
-    while ((wm = wikiScan.exec(relinked.text)) !== null) {
-      survivingTargets.add(wm[1].trim().toLowerCase());
+    if (hasBlockOptOut(text)) {
+      return { text, changed: false, count: 0, replacedPages: [] };
     }
 
-    const replacedPages = unlinked.replacedPages.filter(
-      (entry) => !survivingTargets.has(entry.rawTarget.toLowerCase())
+    const protectedRanges = getProtectedRanges(text, false);
+    const reformatOptions = { ...options, manual: true };
+    let count = 0;
+    const replacedPages = [];
+
+    UNLINK_REGEX.lastIndex = 0;
+    const updated = text.replace(
+      UNLINK_REGEX,
+      function (
+        fullMatch,
+        chapGranTarget,
+        chapGranVerses,
+        chapGranUrl,
+        hybridTarget,
+        hybridUrl,
+        directLabel,
+        directUrl,
+        offset
+      ) {
+        if (isInsideRanges(offset, offset + fullMatch.length, protectedRanges)) {
+          return fullMatch;
+        }
+
+        let oldTarget = null;
+        let plainRef = null;
+
+        if (chapGranTarget !== undefined) {
+          oldTarget = chapGranTarget.trim();
+          const leaf = stripNodePrefix(oldTarget, options.nodePrefix);
+          if (UUID_REGEX.test(leaf)) {
+            const parsedFromUrl = parseGospelLibraryUrl(chapGranUrl);
+            if (!parsedFromUrl) return fullMatch;
+            plainRef = reconstructChapGranRef(parsedFromUrl, chapGranVerses);
+          } else {
+            plainRef = `${leaf}:${chapGranVerses}`;
+          }
+        } else if (hybridTarget !== undefined) {
+          oldTarget = hybridTarget.trim();
+          const leaf = stripNodePrefix(oldTarget, options.nodePrefix);
+          if (UUID_REGEX.test(leaf)) {
+            plainRef = parseGospelLibraryUrl(hybridUrl);
+            if (!plainRef) return fullMatch;
+          } else {
+            plainRef = leaf;
+          }
+        } else {
+          const trimmedLabel = directLabel.trim();
+          if (UUID_REGEX.test(trimmedLabel)) {
+            plainRef = parseGospelLibraryUrl(directUrl);
+            if (!plainRef) return fullMatch;
+          } else {
+            plainRef = trimmedLabel;
+          }
+        }
+
+        const parsed = parseReference(plainRef, reformatOptions);
+        if (!parsed) {
+          return fullMatch;
+        }
+
+        const formatted = formatSingleReference(
+          parsed.book,
+          parsed.chapter,
+          parsed.verses,
+          parsed.endChapter,
+          parsed.endVerse,
+          Boolean(oldTarget),
+          reformatOptions
+        );
+
+        if (formatted.markdown === fullMatch) {
+          return fullMatch;
+        }
+
+        if (oldTarget && (!formatted.targetPage || oldTarget.toLowerCase() !== formatted.targetPage.toLowerCase())) {
+          replacedPages.push({ rawTarget: oldTarget, newTarget: formatted.targetPage || null });
+        }
+
+        count++;
+        return formatted.markdown;
+      }
     );
 
     return {
-      text: relinked.text,
-      changed: relinked.text !== text,
-      count: relinked.count,
+      text: updated,
+      changed: updated !== text,
+      count,
       replacedPages
+    };
+  }
+
+  /**
+   * Checks whether a string (including single-chapter shorthand or bracketed semicolon
+   * continuations) represents one or more valid scripture references.
+   */
+  function isValidScriptureReference(text, options = {}) {
+    if (!text || typeof text !== "string") return false;
+    const trimmed = text.trim();
+    if (!trimmed) return false;
+    if (parseReference(trimmed, { ...options, allowSingleChapterShorthand: true })) {
+      return true;
+    }
+    if (trimmed.includes(";")) {
+      const probe = `[[${trimmed}]]`;
+      const res = linkScripturesInText(probe, { ...options, triggerMode: "brackets" });
+      return res.changed;
+    }
+    return false;
+  }
+
+  const BARE_GOSPEL_URL_PATTERN =
+    "(?:https?:\\/\\/(?:www\\.)?churchofjesuschrist\\.org\\/study\\/scriptures\\/[^\\s<>\\[\\]()]+|gospellibrary:\\/\\/content\\/scriptures\\/[^\\s<>\\[\\]()]+)";
+
+  const SELF_LABELED_GOSPEL_LINK_REGEX = new RegExp(
+    `\\[(${BARE_GOSPEL_URL_PATTERN})\\]\\((${BARE_GOSPEL_URL_PATTERN})\\)`,
+    "gi"
+  );
+
+  const BARE_GOSPEL_URL_REGEX = new RegExp(
+    `(<)?(${BARE_GOSPEL_URL_PATTERN})(>)?`,
+    "gi"
+  );
+
+  function formatConvertedGospelUrl(rawUrl, convertOptions) {
+    const refStr = parseGospelLibraryUrl(rawUrl);
+    if (!refStr) return null;
+
+    const parsed = parseReference(refStr, convertOptions);
+    if (!parsed) return null;
+
+    return formatSingleReference(
+      parsed.book,
+      parsed.chapter,
+      parsed.verses,
+      parsed.endChapter,
+      parsed.endVerse,
+      false,
+      convertOptions
+    );
+  }
+
+  /**
+   * Converts pasted Gospel Library scripture URLs (bare URLs, `<url>` autolinks, and
+   * smart-paste `[url](url)` self-labeled links outside protected code/macro/property
+   * and custom markdown-link ranges) into canonical hybrid or direct links.
+   */
+  function convertGospelLibraryUrlsInText(text, options = {}) {
+    if (!text || typeof text !== "string") {
+      return { text, changed: false, count: 0, replacedPages: [] };
+    }
+
+    const convertOptions = { ...options, manual: true };
+    let count = 0;
+
+    // 1. Convert smart-paste `[url](url)` links (while keeping custom `[text](url)` intact)
+    const nonLinkProtected = getProtectedRanges(text, false, false);
+    SELF_LABELED_GOSPEL_LINK_REGEX.lastIndex = 0;
+    let updated = text.replace(SELF_LABELED_GOSPEL_LINK_REGEX, function (fullMatch, labelUrl, hrefUrl, offset) {
+      if (isInsideRanges(offset, offset + fullMatch.length, nonLinkProtected)) {
+        return fullMatch;
+      }
+      if (labelUrl.trim().toLowerCase() !== hrefUrl.trim().toLowerCase()) {
+        return fullMatch;
+      }
+      const formatted = formatConvertedGospelUrl(hrefUrl, convertOptions);
+      if (!formatted) return fullMatch;
+      count++;
+      return formatted.markdown;
+    });
+
+    // 2. Convert remaining bare URLs & `<url>` autolinks outside protected links/code/macros
+    const protectedRanges = getProtectedRanges(updated, true, false);
+    BARE_GOSPEL_URL_REGEX.lastIndex = 0;
+    updated = updated.replace(BARE_GOSPEL_URL_REGEX, function (fullMatch, openAngle, urlBody, closeAngle, offset) {
+      if (isInsideRanges(offset, offset + fullMatch.length, protectedRanges)) {
+        return fullMatch;
+      }
+
+      const trailingMatch = urlBody.match(/[.,;:!?]+$/);
+      const trailing = trailingMatch ? trailingMatch[0] : "";
+      const rawUrl = trailing ? urlBody.slice(0, -trailing.length) : urlBody;
+
+      const formatted = formatConvertedGospelUrl(rawUrl, convertOptions);
+      if (!formatted) return fullMatch;
+
+      count++;
+      if (openAngle && closeAngle) {
+        return `${formatted.markdown}${trailing}`;
+      }
+      return `${openAngle || ""}${formatted.markdown}${trailing}${closeAngle || ""}`;
+    });
+
+    return {
+      text: updated,
+      changed: count > 0 && updated !== text,
+      count,
+      replacedPages: []
     };
   }
 
@@ -943,8 +1455,10 @@
     buildGospelLibraryUrl,
     parseGospelLibraryUrl,
     parseReference,
+    isValidScriptureReference,
     linkScripturesInText,
     unlinkScripturesInText,
-    reformatScripturesInText
+    reformatScripturesInText,
+    convertGospelLibraryUrlsInText
   };
 });

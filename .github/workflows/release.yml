@@ -29,18 +29,20 @@ jobs:
 
       - name: Package plugin zip for Logseq Marketplace
         run: |
-          zip -r logseq-lds-scripture-linker.zip \
+          zip -r logseq-scripture-linker.zip \
             package.json \
             index.html \
             index.js \
             scripture-parser.js \
             icon.svg \
+            demo.gif \
             README.md \
             LICENSE \
-            node_modules/@logseq/libs/dist/lsplugin.user.js
+            node_modules/@logseq/libs/dist/lsplugin.user.js \
+            node_modules/@logseq/libs/dist/lsplugin.user.js.LICENSE.txt
 
       - name: Create GitHub Release and upload Marketplace zip
         uses: softprops/action-gh-release@v2
         with:
-          files: logseq-lds-scripture-linker.zip
+          files: logseq-scripture-linker.zip
           generate_release_notes: true

@@ -1,30 +1,32 @@
 {
-  "name": "logseq-lds-scripture-linker",
+  "name": "logseq-scripture-linker",
   "version": "1.0.0",
-  "title": "LDS Gospel Library Scripture Auto-Linker",
-  "description": "Automatically converts LDS scripture references (e.g., 1 Nephi 3:7, D&C 88:118) into Logseq nodes and Gospel Library deep links with exact verse highlighting.",
+  "title": "Gospel Library Scripture Auto-Linker",
+  "description": "Automatically converts [[1 Nephi 3:7]], pasted Gospel Library URLs, and Latter-day Saint (LDS) scripture references into Logseq Zettelkasten nodes and Gospel Library deep links with exact verse highlighting.",
   "author": "theThirdBeach",
   "main": "index.html",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/theThirdBeach/logseq-lds-scripture-linker.git"
+    "url": "https://github.com/theThirdBeach/logseq-scripture-linker.git"
   },
   "keywords": [
+    "lds",
+    "latter-day-saint",
+    "gospel-library",
+    "scriptures",
     "logseq",
     "logseq-plugin",
-    "scriptures",
-    "lds",
-    "gospel-library",
     "zettelkasten"
   ],
   "scripts": {
     "test": "node test.js && node test-plugin.js"
   },
   "logseq": {
-    "id": "logseq-lds-scripture-linker",
+    "id": "logseq-scripture-linker",
     "icon": "./icon.svg",
-    "effect": true
+    "supportsDB": true,
+    "effect": false
   },
   "dependencies": {
     "@logseq/libs": "^0.3.6"
