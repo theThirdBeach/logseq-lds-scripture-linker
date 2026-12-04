@@ -14,7 +14,7 @@ const SETTINGS_SCHEMA = [
     default: true,
     title: "Automatically link scriptures as you take notes",
     description:
-      "When enabled, scripture references are automatically converted when editing leaves a block or navigates away."
+      "When enabled, scripture references are automatically converted when you press Enter or exit a block."
   },
   {
     key: "triggerMode",
@@ -24,7 +24,7 @@ const SETTINGS_SCHEMA = [
     enumPicker: "select",
     title: "Scripture Trigger Mode",
     description:
-      "'brackets' (Default / Recommended): only auto-links references wrapped in [[...]] (zero false positives; cleans up orphaned abbreviation pages like [[1 Ne. 3:7]] automatically). 'smart': auto-links unambiguous books (1 Nephi 3:7, D&C 88:118) while ambiguous names (Mark, Job, Song, Numbers) require [[...]] or a second clue (an abbreviation period like 'Mark.', a verse range/list like 'Mark 3:15-16', or another unambiguous scripture/Gospel Library link in the same block). 'all': auto-links all valid scripture references."
+      "'brackets' (Default / Recommended): only links references wrapped in [[...]]. 'smart': auto-links unambiguous books like 1 Nephi 3:7 while requiring [[...]] or another clue for ordinary names like Mark or Job. 'all': auto-links all valid scripture references."
   },
   {
     key: "autoConvertPastedUrls",
@@ -32,7 +32,7 @@ const SETTINGS_SCHEMA = [
     default: true,
     title: "Automatically convert pasted Gospel Library URLs",
     description:
-      "When enabled, pasting a churchofjesuschrist.org/study/scriptures/... or gospellibrary://... URL into a block automatically converts it into a scripture node + link when you press Enter or exit the block."
+      "When enabled, pasting a churchofjesuschrist.org/study/scriptures/... or gospellibrary://... URL into a block automatically converts it into your configured scripture link format when you press Enter or exit the block."
   },
   {
     key: "linkStyle",
@@ -42,7 +42,7 @@ const SETTINGS_SCHEMA = [
     enumPicker: "select",
     title: "Scripture Link Format",
     description:
-      "'hybrid' (Zettelkasten): creates a Logseq node + Gospel Library icon link ([[1 Nephi 3:7]] [📖](https://...)). 'direct': creates a direct external link ([1 Nephi 3:7](https://...))."
+      "'hybrid' (Recommended): creates a linked Logseq page + clickable Gospel Library icon link ([[1 Nephi 3:7]] [📖](https://...)). 'direct': creates a clickable external link only ([1 Nephi 3:7](https://...))."
   },
   {
     key: "linkIcon",
@@ -50,7 +50,7 @@ const SETTINGS_SCHEMA = [
     default: "📖",
     title: "Gospel Library Link Icon",
     description:
-      "The label/icon used for the external Gospel Library link next to the [[Scripture]] node in 'hybrid' mode. Square brackets are stripped automatically."
+      "The label/icon used for the external Gospel Library link next to the [[Scripture]] page in 'hybrid' mode. Square brackets are stripped automatically."
   },
   {
     key: "language",
@@ -64,7 +64,7 @@ const SETTINGS_SCHEMA = [
     key: "useAppProtocol",
     type: "boolean",
     default: false,
-    title: "Use gospellibrary:// deep-link protocol instead of https://",
+    title: "Use gospellibrary:// app deep links instead of https:// (Advanced)",
     description:
       "Enable only if your OS handles gospellibrary:// links directly (note: gospellibrary:// deep links ignore the Language Code setting). Standard https:// links work in browsers and open the Gospel Library app on mobile devices."
   },
@@ -72,9 +72,9 @@ const SETTINGS_SCHEMA = [
     key: "nodePrefix",
     type: "string",
     default: "",
-    title: "Scripture Node Namespace Prefix",
+    title: "Scripture Page Prefix (Optional)",
     description:
-      "Markdown graphs only for '/' namespaces (e.g., 'Scriptures/' → [[Scriptures/1 Nephi 3:7]]). In Logseq DB graphs, '/' namespaces are restricted/deprecated—leave blank or use a non-slash prefix (e.g., 'Scripture - ') instead."
+      "Optional prefix added to created scripture pages (e.g., 'Scriptures/' → [[Scriptures/1 Nephi 3:7]] in Markdown graphs, or 'Scripture - ' in Logseq DB graphs). Not sure which graph type you have? Leave blank."
   },
   {
     key: "nodeGranularity",
@@ -82,9 +82,9 @@ const SETTINGS_SCHEMA = [
     default: "verse",
     enumChoices: ["verse", "chapter"],
     enumPicker: "select",
-    title: "Zettelkasten Node Granularity",
+    title: "Group Scripture Pages by Verse or Chapter",
     description:
-      "'verse': creates a separate page node per verse reference ([[1 Nephi 3:7]]). 'chapter': groups verse notes under chapter nodes ([[1 Nephi 3]]:7 [📖](...)), reducing graph fragmentation across individual verses."
+      "'verse': creates a separate Logseq page for each verse reference ([[1 Nephi 3:7]]). 'chapter': groups verse notes under one page per chapter ([[1 Nephi 3]]:7 [📖](...)), so overlapping verses like Moroni 10:4 and Moroni 10:3-5 appear together in Linked References."
   },
   {
     key: "linkChaptersOnly",
@@ -101,13 +101,23 @@ const recentlyUpdatedBlocks = new Set();
 const recentlyUpdatedTimers = new Map();
 const inFlightBlocks = new Set();
 const cleanupTimers = new Set();
+let suppressExitAutoLinkCount = 0;
+let editExitWatchTimer = null;
+
+function clearEditExitWatchTimer() {
+  if (editExitWatchTimer !== null) {
+    clearTimeout(editExitWatchTimer);
+    editExitWatchTimer = null;
+  }
+}
 
 function getParserOptions(overrides = {}) {
   const settings = (logseq && logseq.settings) || {};
   const rawLang = typeof settings.language === "string" ? settings.language.trim() : "";
   const lang = /^[a-z]{3}$/i.test(rawLang) ? rawLang.toLowerCase() : "eng";
-  const rawIcon = typeof settings.linkIcon === "string" ? settings.linkIcon.replace(/[\[\]]/g, "").trim() : "";
+  const rawIcon = typeof settings.linkIcon === "string" ? settings.linkIcon.replace(/[\[\]\r\n]/g, "").trim() : "";
   const icon = rawIcon || "📖";
+  const rawNodePrefix = typeof settings.nodePrefix === "string" ? settings.nodePrefix.replace(/[\[\]\r\n]/g, "") : "";
   const triggerMode =
     settings.triggerMode === "smart" || settings.triggerMode === "all" ? settings.triggerMode : "brackets";
   return {
@@ -117,7 +127,7 @@ function getParserOptions(overrides = {}) {
     icon,
     lang,
     useAppProtocol: Boolean(settings.useAppProtocol),
-    nodePrefix: typeof settings.nodePrefix === "string" ? settings.nodePrefix : "",
+    nodePrefix: rawNodePrefix,
     nodeGranularity: settings.nodeGranularity === "chapter" ? "chapter" : "verse",
     linkChaptersOnly: Boolean(settings.linkChaptersOnly),
     ...overrides
@@ -173,6 +183,8 @@ function clearRuntimeState() {
   }
   cleanupTimers.clear();
   inFlightBlocks.clear();
+  clearEditExitWatchTimer();
+  suppressExitAutoLinkCount = 0;
 }
 
 function transformTextByMode(text, mode, options) {
@@ -219,11 +231,14 @@ function getCountNoun(mode, count) {
   return `scripture reference${count > 1 ? "s" : ""}`;
 }
 
-function getNoMatchMessage(mode, scopeLabel) {
-  if (mode === "unlink") return `No Gospel Library scripture links found in ${scopeLabel}.`;
-  if (mode === "reformat") return `No Gospel Library scripture links to reformat in ${scopeLabel}.`;
-  if (mode === "convert-urls") return `No bare Gospel Library URLs found in ${scopeLabel}.`;
-  return `No unlinked scripture references found in ${scopeLabel}.`;
+function getNoMatchMessage(mode, scopePhrase, parserOverrides = {}) {
+  if (mode === "unlink") return `No Gospel Library scripture links found ${scopePhrase}.`;
+  if (mode === "reformat") return `No Gospel Library scripture links to reformat ${scopePhrase}.`;
+  if (mode === "convert-urls") return `No bare Gospel Library URLs found ${scopePhrase}.`;
+  if (mode === "link" && parserOverrides.triggerMode === "brackets" && scopePhrase === "on this page") {
+    return "No unlinked bracketed ([[...]]) scripture references found on this page.";
+  }
+  return `No unlinked scripture references found ${scopePhrase}.`;
 }
 
 function escapeRegExp(str) {
@@ -289,7 +304,8 @@ function isProtectedCodeOrMacroOffset(text, offset, end) {
     /`[^`\n]+`/g,
     /\{\{[\s\S]*?\}\}/g,
     /#\+BEGIN_(?:QUERY|SRC|QUOTE|EXAMPLE|EXPORT|COMMENT)\b[\s\S]*?#\+END_(?:QUERY|SRC|QUOTE|EXAMPLE|EXPORT|COMMENT)\b/gi,
-    /^[ \t]*[A-Za-z0-9_-]+::.*$/gm
+    /^[ \t]*[A-Za-z0-9_.-]+::.*$/gm,
+    /#\[\[[^\]]+\]\]/g
   ];
   for (const pat of pats) {
     pat.lastIndex = 0;
@@ -340,7 +356,8 @@ async function resolveUuidWikiLinks(text, mode, options) {
   if (pageByUuid.size === 0) return empty;
 
   const resolvedByLowerTitle = new Map();
-  const prefix = typeof options.nodePrefix === "string" ? options.nodePrefix : "";
+  const prefix =
+    typeof options.nodePrefix === "string" ? options.nodePrefix.replace(/[\[\]\r\n]/g, "") : "";
   const gospelFollowRegex =
     /^(?::[\d,\s\-—–:]+)?\s*\[[^\]]*\]\((?:https?:\/\/(?:www\.)?churchofjesuschrist\.org\/study\/scriptures\/|gospellibrary:\/\/content\/scriptures\/)/i;
 
@@ -358,7 +375,7 @@ async function resolveUuidWikiLinks(text, mode, options) {
     if (mode === "link") {
       if (hasGospelLink) return fullMatch;
       let refCandidate = info.title;
-      if (prefix && refCandidate.startsWith(prefix)) {
+      if (prefix && refCandidate.slice(0, prefix.length).toLowerCase() === prefix.toLowerCase()) {
         refCandidate = refCandidate.slice(prefix.length);
       }
       const isValidRef =
@@ -440,6 +457,15 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
     if (!proceeded) return [];
   }
 
+  let isDbGraph = false;
+  if (typeof logseq?.App?.checkCurrentIsDbGraph === "function") {
+    try {
+      isDbGraph = Boolean(await logseq.App.checkCurrentIsDbGraph());
+    } catch (_) {
+      isDbGraph = false;
+    }
+  }
+
   let currentPage = null;
   if (typeof logseq.Editor.getCurrentPage === "function") {
     try {
@@ -456,20 +482,23 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
       if (!page || page["journal?"]) continue;
       if (page.type && String(page.type).toLowerCase() !== "page") continue;
 
-      const pageNameLower = (page.name || page.originalName || "").toLowerCase();
+      const pageDisplayName = page.originalName || page.title || page.name;
+      const pageNameLower = String(pageDisplayName || "").toLowerCase();
       if (currentPage) {
         const sameUuid =
           page.uuid && (currentPage.uuid === page.uuid || currentPage.page?.uuid === page.uuid);
         const sameId =
           page.id && (currentPage.id === page.id || currentPage.page?.id === page.id);
-        const curNameLower = (currentPage.name || currentPage.originalName || "").toLowerCase();
+        const curNameLower = String(
+          currentPage.originalName || currentPage.title || currentPage.name || ""
+        ).toLowerCase();
         const sameName = pageNameLower && curNameLower && pageNameLower === curNameLower;
         if (sameUuid || sameId || sameName) {
           continue;
         }
       }
 
-      const nsName = page.originalName || page.name;
+      const nsName = pageDisplayName;
       if (nsName && typeof logseq.Editor.getPagesFromNamespace === "function") {
         try {
           const nsPages = await logseq.Editor.getPagesFromNamespace(nsName);
@@ -477,7 +506,7 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
             Array.isArray(nsPages) &&
             nsPages.some((p) => {
               if (!p) return false;
-              const pName = (p.originalName || p.name || "").toLowerCase();
+              const pName = String(p.originalName || p.title || p.name || "").toLowerCase();
               if (page.uuid && p.uuid && p.uuid === page.uuid) return false;
               if (pageNameLower && pName && pName === pageNameLower) return false;
               return true;
@@ -490,8 +519,13 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
         }
       }
 
+      const pageIdent = isDbGraph
+        ? page.uuid || pageDisplayName
+        : pageDisplayName || page.uuid;
+      if (!pageIdent) continue;
+
       if (typeof logseq.Editor.getPageLinkedReferences !== "function") continue;
-      const refs = await logseq.Editor.getPageLinkedReferences(page.uuid || page.originalName || page.name);
+      const refs = await logseq.Editor.getPageLinkedReferences(pageIdent);
       if (!Array.isArray(refs)) continue;
       const stillReferenced = refs.some(
         (pair) => Array.isArray(pair) && Array.isArray(pair[1]) && pair[1].length > 0
@@ -500,15 +534,15 @@ async function cleanupOrphanedSourcePages(replacedPages, settleDelayMs = 150) {
 
       if (hasUserProperties(page.properties)) continue;
       if (typeof logseq.Editor.getPageProperties === "function") {
-        const props = await logseq.Editor.getPageProperties(page.uuid || page.originalName || page.name);
+        const props = await logseq.Editor.getPageProperties(pageIdent);
         if (hasUserProperties(props)) continue;
       }
 
       if (typeof logseq.Editor.getPageBlocksTree !== "function") continue;
-      const blocks = await logseq.Editor.getPageBlocksTree(page.uuid || page.originalName || page.name);
+      const blocks = await logseq.Editor.getPageBlocksTree(pageIdent);
       if (!Array.isArray(blocks) || hasNonEmptyBlocks(blocks)) continue;
 
-      const deleteTarget = page.originalName || page.name || candidate.rawTarget;
+      const deleteTarget = pageDisplayName || candidate.rawTarget;
       await logseq.Editor.deletePage(deleteTarget);
       deleted.push(deleteTarget);
     } catch (_) {
@@ -582,11 +616,15 @@ async function applyBlockOptOut(uuid, nextText, block) {
 
 async function exitEditingIfPossible() {
   if (typeof logseq?.Editor?.exitEditingMode === "function") {
+    clearEditExitWatchTimer();
+    suppressExitAutoLinkCount++;
     try {
       await logseq.Editor.exitEditingMode(false);
       await sleep(50);
     } catch (_) {
       // Ignore if editor is not currently in editing mode
+    } finally {
+      suppressExitAutoLinkCount = Math.max(0, suppressExitAutoLinkCount - 1);
     }
   }
 }
@@ -607,18 +645,29 @@ async function transformBlockByUuid(
     return { changed: false, count: 0, replacedPages: [] };
   }
 
+  let result = null;
   inFlightBlocks.add(uuid);
   try {
     const block = await logseq.Editor.getBlock(uuid);
     const blockText = getBlockText(block);
     if (!block || !blockText || isPageNode(block)) {
       if (showToast) {
-        logseq.UI.showMsg(getNoMatchMessage(mode, "this block"), "info");
+        logseq.UI.showMsg(getNoMatchMessage(mode, "in this block", parserOverrides), "info");
       }
       return { changed: false, count: 0, replacedPages: [] };
     }
 
-    if ((mode === "link" || mode === "reformat") && (await checkBlockOptedOut(block, uuid))) {
+    if (String(block.format || "").toLowerCase() === "org") {
+      if (showToast) {
+        logseq.UI.showMsg("Org-mode blocks are not supported yet.", "info");
+      }
+      return { changed: false, count: 0, replacedPages: [] };
+    }
+
+    if (
+      (mode === "link" || mode === "reformat" || mode === "convert-urls") &&
+      (await checkBlockOptedOut(block, uuid))
+    ) {
       if (showToast) {
         logseq.UI.showMsg(
           "This block has scripture-link:: false. Remove that property to link it.",
@@ -635,7 +684,7 @@ async function transformBlockByUuid(
       options
     );
     const rawResult = transformTextByMode(resolvedContent, mode, options);
-    const result = finalizeReplacedPagesAndRestoreUuids(rawResult, resolvedByLowerTitle, mode);
+    result = finalizeReplacedPagesAndRestoreUuids(rawResult, resolvedByLowerTitle, mode);
 
     if (result.changed) {
       let nextText = result.text;
@@ -652,28 +701,30 @@ async function transformBlockByUuid(
         markRecentlyUpdated(uuid, 1000);
         await logseq.Editor.updateBlock(uuid, nextText);
       }
-
-      if (!skipCleanup && (mode === "link" || mode === "reformat") && result.replacedPages.length > 0) {
-        await cleanupOrphanedSourcePages(result.replacedPages);
-      }
-
-      if (showToast) {
-        const verb = getActionVerb(mode);
-        logseq.UI.showMsg(
-          `${verb} ${result.count} ${getCountNoun(mode, result.count)} 📖`,
-          "success"
-        );
-      }
-      return { changed: true, count: result.count, replacedPages: result.replacedPages };
     }
-
-    if (showToast) {
-      logseq.UI.showMsg(getNoMatchMessage(mode, "this block"), "info");
-    }
-    return { changed: false, count: 0, replacedPages: [] };
   } finally {
     inFlightBlocks.delete(uuid);
   }
+
+  if (result && result.changed) {
+    if (!skipCleanup && (mode === "link" || mode === "reformat") && result.replacedPages.length > 0) {
+      await cleanupOrphanedSourcePages(result.replacedPages);
+    }
+
+    if (showToast) {
+      const verb = getActionVerb(mode);
+      logseq.UI.showMsg(
+        `${verb} ${result.count} ${getCountNoun(mode, result.count)} 📖`,
+        "success"
+      );
+    }
+    return { changed: true, count: result.count, replacedPages: result.replacedPages };
+  }
+
+  if (showToast) {
+    logseq.UI.showMsg(getNoMatchMessage(mode, "in this block", parserOverrides), "info");
+  }
+  return { changed: false, count: 0, replacedPages: [] };
 }
 
 /**
@@ -693,10 +744,14 @@ async function processSelectedOrCurrentBlocks(mode = "link", parserOverrides = {
     const allReplacedPages = [];
     for (const blk of selected) {
       if (blk && blk.uuid) {
-        const res = await transformBlockByUuid(blk.uuid, mode, false, true, effectiveOverrides, true);
-        totalCount += res.count;
-        if (res.replacedPages && res.replacedPages.length > 0) {
-          allReplacedPages.push(...res.replacedPages);
+        try {
+          const res = await transformBlockByUuid(blk.uuid, mode, false, true, effectiveOverrides, true);
+          totalCount += res.count;
+          if (res.replacedPages && res.replacedPages.length > 0) {
+            allReplacedPages.push(...res.replacedPages);
+          }
+        } catch (err) {
+          console.warn("[Gospel Library Scripture Auto-Linker] Skipping block due to error:", err);
         }
       }
     }
@@ -710,7 +765,7 @@ async function processSelectedOrCurrentBlocks(mode = "link", parserOverrides = {
         "success"
       );
     } else {
-      logseq.UI.showMsg(getNoMatchMessage(mode, "the selected blocks"), "info");
+      logseq.UI.showMsg(getNoMatchMessage(mode, "in the selected blocks", effectiveOverrides), "info");
     }
     return;
   }
@@ -745,10 +800,14 @@ async function processCurrentPage(mode = "link", parserOverrides = {}) {
     for (const node of nodes) {
       if (!node || Array.isArray(node)) continue;
       if (node.uuid && getBlockText(node) && !isPageNode(node)) {
-        const res = await transformBlockByUuid(node.uuid, mode, false, true, parserOverrides, true);
-        totalCount += res.count;
-        if (res.replacedPages && res.replacedPages.length > 0) {
-          allReplacedPages.push(...res.replacedPages);
+        try {
+          const res = await transformBlockByUuid(node.uuid, mode, false, true, parserOverrides, true);
+          totalCount += res.count;
+          if (res.replacedPages && res.replacedPages.length > 0) {
+            allReplacedPages.push(...res.replacedPages);
+          }
+        } catch (err) {
+          console.warn("[Gospel Library Scripture Auto-Linker] Skipping block due to error:", err);
         }
       }
       if (Array.isArray(node.children) && node.children.length > 0) {
@@ -770,7 +829,7 @@ async function processCurrentPage(mode = "link", parserOverrides = {}) {
       "success"
     );
   } else {
-    logseq.UI.showMsg(getNoMatchMessage(mode, "this page"), "info");
+    logseq.UI.showMsg(getNoMatchMessage(mode, "on this page", parserOverrides), "info");
   }
 }
 
@@ -803,7 +862,7 @@ async function scanRecentJournals(days = 7) {
   const cutoffDay = formatDateToJournalDay(cutoffDate);
 
   const recentJournals = allPages.filter((page) => {
-    if (!page || !page["journal?"]) return false;
+    if (!page || (!page["journal?"] && String(page.type || "").toLowerCase() !== "journal")) return false;
     const jDay = Number(page.journalDay ?? page["journal-day"]);
     return Number.isFinite(jDay) && jDay >= cutoffDay;
   });
@@ -816,17 +875,21 @@ async function scanRecentJournals(days = 7) {
     for (const node of nodes) {
       if (!node || Array.isArray(node)) continue;
       if (node.uuid && getBlockText(node) && !isPageNode(node)) {
-        const res = await transformBlockByUuid(
-          node.uuid,
-          "link",
-          false,
-          true,
-          { triggerMode: "brackets" },
-          true
-        );
-        totalCount += res.count;
-        if (res.replacedPages && res.replacedPages.length > 0) {
-          allReplacedPages.push(...res.replacedPages);
+        try {
+          const res = await transformBlockByUuid(
+            node.uuid,
+            "link",
+            false,
+            true,
+            { triggerMode: "brackets" },
+            true
+          );
+          totalCount += res.count;
+          if (res.replacedPages && res.replacedPages.length > 0) {
+            allReplacedPages.push(...res.replacedPages);
+          }
+        } catch (err) {
+          console.warn("[Gospel Library Scripture Auto-Linker] Skipping block due to error:", err);
         }
       }
       if (Array.isArray(node.children) && node.children.length > 0) {
@@ -836,7 +899,7 @@ async function scanRecentJournals(days = 7) {
   }
 
   for (const page of recentJournals) {
-    const ident = page.uuid || page.originalName || page.name;
+    const ident = page.uuid || page.originalName || page.title || page.name;
     if (!ident || typeof logseq.Editor.getPageBlocksTree !== "function") continue;
     const blocks = await logseq.Editor.getPageBlocksTree(ident);
     await walk(blocks);
@@ -890,6 +953,7 @@ function main() {
       key: "lds-link-scriptures-block",
       label: "Gospel Library: Link Scriptures in Current Block(s)",
       keybinding: {
+        mode: "global",
         binding: "mod+alt+s"
       }
     },
@@ -984,13 +1048,45 @@ function main() {
   let dbChangeTimer = null;
   let graphVersion = 0;
   let isUnloaded = false;
-  const pendingCandidateUuids = new Set();
+  const verifiedCandidateUuids = new Set();
+  const unverifiedCandidateBlocks = new Map();
 
   function isUndoOrRedoTx(txMeta) {
     if (!txMeta || typeof txMeta !== "object") return false;
-    if (txMeta["undo?"] || txMeta["redo?"]) return true;
+    if (txMeta["undo?"] || txMeta["redo?"] || txMeta.undo || txMeta.redo) return true;
     const op = txMeta.outlinerOp || txMeta["outliner-op"] || "";
     return /undo|redo/i.test(String(op));
+  }
+
+  function isBackgroundSyncTx(txMeta) {
+    if (!txMeta || typeof txMeta !== "object") return false;
+    if (txMeta["file-sync?"]) return true;
+    const op = txMeta.outlinerOp || txMeta["outliner-op"] || "";
+    return /sync|re-?index|parse-file|file-changed|import|pull|git/i.test(String(op));
+  }
+
+  function isInteractiveEditorTx(txMeta) {
+    if (!txMeta || typeof txMeta !== "object") return false;
+    if (isUndoOrRedoTx(txMeta) || isBackgroundSyncTx(txMeta)) return false;
+    const op = String(txMeta.outlinerOp || txMeta["outliner-op"] || "").trim();
+    if (!op) return false;
+    return /^(?:save|insert|split|update|paste|enter|edit|new|merge|cut|format|replace)/i.test(
+      op
+    );
+  }
+
+  function getAutoTransformMode() {
+    const settings = logseq.settings || {};
+    if (settings.autoLinkOnEdit !== false) return "link";
+    if (settings.autoConvertPastedUrls !== false) return "convert-urls";
+    return null;
+  }
+
+  function getPageIdentFromBlock(blk) {
+    if (!blk || !blk.page) return null;
+    if (blk.page.uuid) return blk.page.uuid;
+    if (blk.page.id !== undefined && blk.page.id !== null) return `id:${blk.page.id}`;
+    return null;
   }
 
   function clearDbChangeTimer() {
@@ -1012,20 +1108,79 @@ function main() {
     return editingCheckChain;
   }
 
+  function armEditExitWatchTimer(capturedGraphVersion) {
+    clearEditExitWatchTimer();
+    if (
+      isUnloaded ||
+      capturedGraphVersion !== graphVersion ||
+      lastEditedUuid === null ||
+      getAutoTransformMode() === null ||
+      suppressExitAutoLinkCount > 0
+    ) {
+      return;
+    }
+    editExitWatchTimer = setTimeout(() => {
+      editExitWatchTimer = null;
+      if (
+        isUnloaded ||
+        capturedGraphVersion !== graphVersion ||
+        lastEditedUuid === null ||
+        getAutoTransformMode() === null ||
+        suppressExitAutoLinkCount > 0
+      ) {
+        return;
+      }
+      enqueueEditingCheck(async () => {
+        if (isUnloaded || capturedGraphVersion !== graphVersion || suppressExitAutoLinkCount > 0) return;
+        const autoMode = getAutoTransformMode();
+        if (!autoMode) {
+          lastEditedUuid = null;
+          clearEditExitWatchTimer();
+          return;
+        }
+        const editingUuid = await logseq.Editor.checkEditing();
+        if (isUnloaded || capturedGraphVersion !== graphVersion || suppressExitAutoLinkCount > 0) return;
+
+        const normalizedEditingUuid =
+          typeof editingUuid === "string" && editingUuid ? editingUuid : null;
+
+        if (lastEditedUuid && normalizedEditingUuid === lastEditedUuid) {
+          armEditExitWatchTimer(capturedGraphVersion);
+          return;
+        }
+
+        const prevUuid = lastEditedUuid;
+        lastEditedUuid = normalizedEditingUuid;
+        if (lastEditedUuid !== null) {
+          armEditExitWatchTimer(capturedGraphVersion);
+        } else {
+          clearEditExitWatchTimer();
+        }
+
+        if (prevUuid && prevUuid !== normalizedEditingUuid) {
+          await transformBlockByUuid(prevUuid, autoMode, false, false);
+        }
+      });
+    }, 600);
+  }
+
   function runEditingCheck(capturedGraphVersion) {
     return enqueueEditingCheck(async () => {
-      const drainedCandidates = Array.from(pendingCandidateUuids);
-      pendingCandidateUuids.clear();
+      const drainedVerified = Array.from(verifiedCandidateUuids);
+      verifiedCandidateUuids.clear();
+      const drainedUnverified = Array.from(unverifiedCandidateBlocks.entries());
+      unverifiedCandidateBlocks.clear();
 
-      if (isUnloaded || capturedGraphVersion !== graphVersion) return;
-      const settings = logseq.settings || {};
-      if (settings.autoLinkOnEdit === false) {
+      if (isUnloaded || capturedGraphVersion !== graphVersion || suppressExitAutoLinkCount > 0) return;
+      const autoMode = getAutoTransformMode();
+      if (!autoMode) {
         lastEditedUuid = null;
+        clearEditExitWatchTimer();
         return;
       }
 
       const editingUuid = await logseq.Editor.checkEditing();
-      if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+      if (isUnloaded || capturedGraphVersion !== graphVersion || suppressExitAutoLinkCount > 0) return;
 
       const normalizedEditingUuid =
         typeof editingUuid === "string" && editingUuid ? editingUuid : null;
@@ -1034,23 +1189,69 @@ function main() {
       if (lastEditedUuid && lastEditedUuid !== normalizedEditingUuid) {
         toProcess.add(lastEditedUuid);
       }
-      for (const candidateUuid of drainedCandidates) {
+      for (const candidateUuid of drainedVerified) {
         if (candidateUuid !== normalizedEditingUuid) {
           toProcess.add(candidateUuid);
         }
       }
 
+      if (drainedUnverified.length > 0) {
+        let activeEditingPageIdent = null;
+        let resolvedEditingPage = false;
+
+        for (const [candidateUuid, candidatePageIdent] of drainedUnverified) {
+          if (candidateUuid === normalizedEditingUuid) continue;
+          if (lastEditedUuid && candidateUuid === lastEditedUuid) {
+            toProcess.add(candidateUuid);
+            continue;
+          }
+          if (normalizedEditingUuid !== null) {
+            if (!resolvedEditingPage) {
+              resolvedEditingPage = true;
+              if (typeof logseq?.Editor?.getBlock === "function") {
+                try {
+                  const editingBlk = await logseq.Editor.getBlock(normalizedEditingUuid);
+                  activeEditingPageIdent = getPageIdentFromBlock(editingBlk);
+                } catch (_) {
+                  activeEditingPageIdent = null;
+                }
+              }
+            }
+            if (
+              activeEditingPageIdent &&
+              candidatePageIdent &&
+              candidatePageIdent === activeEditingPageIdent
+            ) {
+              toProcess.add(candidateUuid);
+            }
+          }
+        }
+      }
+
       lastEditedUuid = normalizedEditingUuid;
+      if (lastEditedUuid !== null) {
+        armEditExitWatchTimer(capturedGraphVersion);
+      } else {
+        clearEditExitWatchTimer();
+      }
 
       for (const targetUuid of toProcess) {
         if (isUnloaded || capturedGraphVersion !== graphVersion) return;
-        await transformBlockByUuid(targetUuid, "link", false, false);
+        await transformBlockByUuid(targetUuid, autoMode, false, false);
       }
     });
   }
 
-  function scheduleDbEditingCheck(blocks, delayMs = 150) {
+  function scheduleDbEditingCheck(blocks, txMeta = null, delayMs = 150) {
     if (Array.isArray(blocks)) {
+      const isBulkIdleBatch = lastEditedUuid === null && blocks.length > 2;
+      const interactive = !isBulkIdleBatch && isInteractiveEditorTx(txMeta);
+      const op =
+        txMeta && typeof txMeta === "object"
+          ? String(txMeta.outlinerOp || txMeta["outliner-op"] || "").trim()
+          : "";
+      const noOp = !op;
+
       for (const blk of blocks) {
         if (
           blk &&
@@ -1059,7 +1260,12 @@ function main() {
           !recentlyUpdatedBlocks.has(blk.uuid) &&
           !inFlightBlocks.has(blk.uuid)
         ) {
-          pendingCandidateUuids.add(blk.uuid);
+          if (interactive) {
+            verifiedCandidateUuids.add(blk.uuid);
+            unverifiedCandidateBlocks.delete(blk.uuid);
+          } else if (noOp && !verifiedCandidateUuids.has(blk.uuid)) {
+            unverifiedCandidateBlocks.set(blk.uuid, getPageIdentFromBlock(blk));
+          }
         }
       }
     }
@@ -1073,13 +1279,67 @@ function main() {
     }, delayMs);
   }
 
+  function flushEditingSession() {
+    clearDbChangeTimer();
+    clearEditExitWatchTimer();
+    const capturedGraphVersion = graphVersion;
+    enqueueEditingCheck(async () => {
+      const drainedVerified = Array.from(verifiedCandidateUuids);
+      verifiedCandidateUuids.clear();
+      const drainedUnverified = Array.from(unverifiedCandidateBlocks.entries());
+      unverifiedCandidateBlocks.clear();
+      if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+      const prevUuid = lastEditedUuid;
+      lastEditedUuid = null;
+      const autoMode = getAutoTransformMode();
+      if (!autoMode) return;
+      const toProcess = new Set(drainedVerified);
+      if (prevUuid) toProcess.add(prevUuid);
+      for (const [candidateUuid] of drainedUnverified) {
+        if (prevUuid && candidateUuid === prevUuid) {
+          toProcess.add(candidateUuid);
+        }
+      }
+      for (const targetUuid of toProcess) {
+        if (isUnloaded || capturedGraphVersion !== graphVersion) return;
+        await transformBlockByUuid(targetUuid, autoMode, false, false);
+      }
+    });
+  }
+
   const unsubscribeDb =
     typeof logseq.DB?.onChanged === "function"
       ? logseq.DB.onChanged((event) => {
-          if (event && isUndoOrRedoTx(event.txMeta)) {
+          const txMeta = event && event.txMeta;
+          const blocks = event && event.blocks;
+
+          if (isUndoOrRedoTx(txMeta)) {
+            if (Array.isArray(blocks)) {
+              for (const blk of blocks) {
+                if (!blk || !blk.uuid) continue;
+                verifiedCandidateUuids.delete(blk.uuid);
+                unverifiedCandidateBlocks.delete(blk.uuid);
+                if (lastEditedUuid === blk.uuid) {
+                  lastEditedUuid = null;
+                }
+              }
+            }
+            if (
+              verifiedCandidateUuids.size === 0 &&
+              unverifiedCandidateBlocks.size === 0 &&
+              lastEditedUuid === null
+            ) {
+              clearDbChangeTimer();
+              clearEditExitWatchTimer();
+            }
             return;
           }
-          scheduleDbEditingCheck(event && event.blocks, 150);
+
+          if (isBackgroundSyncTx(txMeta)) {
+            return;
+          }
+
+          scheduleDbEditingCheck(blocks, txMeta, 150);
         })
       : null;
 
@@ -1087,29 +1347,19 @@ function main() {
   if (typeof logseq.App?.onAfterCommandInvoked === "function") {
     afterCmdUnsubscribers.push(
       logseq.App.onAfterCommandInvoked("logseq.editor/exit-editing-mode", () => {
-        clearDbChangeTimer();
-        const capturedGraphVersion = graphVersion;
-        enqueueEditingCheck(async () => {
-          const drainedCandidates = Array.from(pendingCandidateUuids);
-          pendingCandidateUuids.clear();
-          if (isUnloaded || capturedGraphVersion !== graphVersion) return;
-          const prevUuid = lastEditedUuid;
-          lastEditedUuid = null;
-          const settings = logseq.settings || {};
-          if (settings.autoLinkOnEdit === false) return;
-          const toProcess = new Set(drainedCandidates);
-          if (prevUuid) toProcess.add(prevUuid);
-          for (const targetUuid of toProcess) {
-            if (isUnloaded || capturedGraphVersion !== graphVersion) return;
-            await transformBlockByUuid(targetUuid, "link", false, false);
-          }
-        });
+        if (suppressExitAutoLinkCount > 0) return;
+        flushEditingSession();
       })
     );
-    for (const navCmd of ["logseq.editor/up", "logseq.editor/down"]) {
+    for (const navCmd of [
+      "logseq.editor/up",
+      "logseq.editor/down",
+      "logseq.editor/zoom-in",
+      "logseq.editor/zoom-out"
+    ]) {
       afterCmdUnsubscribers.push(
         logseq.App.onAfterCommandInvoked(navCmd, () => {
-          scheduleDbEditingCheck([], 120);
+          scheduleDbEditingCheck([], null, 120);
         })
       );
     }
@@ -1118,23 +1368,7 @@ function main() {
   const unsubscribeRoute =
     typeof logseq.App?.onRouteChanged === "function"
       ? logseq.App.onRouteChanged(() => {
-          clearDbChangeTimer();
-          const capturedGraphVersion = graphVersion;
-          enqueueEditingCheck(async () => {
-            const drainedCandidates = Array.from(pendingCandidateUuids);
-            pendingCandidateUuids.clear();
-            if (isUnloaded || capturedGraphVersion !== graphVersion) return;
-            const prevUuid = lastEditedUuid;
-            lastEditedUuid = null;
-            const settings = logseq.settings || {};
-            if (settings.autoLinkOnEdit === false) return;
-            const toProcess = new Set(drainedCandidates);
-            if (prevUuid) toProcess.add(prevUuid);
-            for (const targetUuid of toProcess) {
-              if (isUnloaded || capturedGraphVersion !== graphVersion) return;
-              await transformBlockByUuid(targetUuid, "link", false, false);
-            }
-          });
+          flushEditingSession();
         })
       : null;
 
@@ -1144,7 +1378,9 @@ function main() {
           graphVersion++;
           lastEditedUuid = null;
           clearDbChangeTimer();
-          pendingCandidateUuids.clear();
+          clearEditExitWatchTimer();
+          verifiedCandidateUuids.clear();
+          unverifiedCandidateBlocks.clear();
           clearRuntimeState();
         })
       : null;
@@ -1155,7 +1391,9 @@ function main() {
       graphVersion++;
       lastEditedUuid = null;
       clearDbChangeTimer();
-      pendingCandidateUuids.clear();
+      clearEditExitWatchTimer();
+      verifiedCandidateUuids.clear();
+      unverifiedCandidateBlocks.clear();
       clearRuntimeState();
       if (typeof unsubscribeDb === "function") {
         unsubscribeDb();

@@ -48,11 +48,19 @@ function createMockGraph(opts = {}) {
   let checkEditingImpl = null;
 
   function addPage(pOpts) {
+    const baseName = pOpts.name || pOpts.originalName || pOpts.title || "";
     const page = {
       id: pOpts.id,
-      uuid: pOpts.uuid || `page-${pOpts.name.toLowerCase()}`,
-      name: pOpts.name.toLowerCase(),
-      originalName: pOpts.originalName || pOpts.name,
+      uuid: pOpts.uuid || `page-${baseName.toLowerCase()}`,
+      name:
+        pOpts.name !== undefined
+          ? pOpts.name
+            ? pOpts.name.toLowerCase()
+            : undefined
+          : pOpts.title && !pOpts.originalName
+            ? undefined
+            : baseName.toLowerCase(),
+      originalName: pOpts.originalName,
       title: pOpts.title,
       type: pOpts.type,
       "journal?": Boolean(pOpts["journal?"]),
@@ -60,7 +68,8 @@ function createMockGraph(opts = {}) {
       properties: pOpts.properties || {},
       blocks: pOpts.blocks || []
     };
-    pages.set(page.name, page);
+    const mapKey = String(page.name || page.originalName || page.title || "").toLowerCase();
+    if (mapKey) pages.set(mapKey, page);
     pagesByUuid.set(page.uuid.toLowerCase(), page);
     return page;
   }
@@ -70,6 +79,7 @@ function createMockGraph(opts = {}) {
       uuid: bOpts.uuid,
       content: bOpts.content,
       title: bOpts.title,
+      format: bOpts.format,
       page: bOpts.page || { uuid: currentPage ? currentPage.uuid : "page-notes" },
       properties: bOpts.properties || undefined,
       children: bOpts.children || []
@@ -80,7 +90,7 @@ function createMockGraph(opts = {}) {
 
   function countRefsToPage(page) {
     const refs = [];
-    const targetName = page.originalName || page.name;
+    const targetName = page.originalName || page.title || page.name;
     const escapedTitle = targetName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const titlePat = new RegExp(`\\[\\[${escapedTitle}\\]\\]`, "i");
     const uuidPat = new RegExp(`\\[\\[${page.uuid}\\]\\]`, "i");
@@ -155,6 +165,9 @@ function createMockGraph(opts = {}) {
       },
       async getCurrentPageBlocksTree() {
         if (!currentPage) return [];
+        if (Array.isArray(currentPage.blocks) && currentPage.blocks.length > 0) {
+          return currentPage.blocks;
+        }
         const pageUuid = currentPage.uuid || currentPage.page?.uuid;
         return Array.from(blocks.values()).filter((b) => b.page && b.page.uuid === pageUuid);
       },
@@ -188,9 +201,11 @@ function createMockGraph(opts = {}) {
       },
       async deletePage(name) {
         deletedPages.push(name);
-        const page = pages.get(String(name).toLowerCase());
+        const lower = String(name).toLowerCase();
+        const page = pages.get(lower) || pagesByUuid.get(lower);
         if (page) {
-          pages.delete(page.name);
+          const mapKey = String(page.name || page.originalName || page.title || "").toLowerCase();
+          if (mapKey) pages.delete(mapKey);
           pagesByUuid.delete(page.uuid.toLowerCase());
         }
       },
@@ -207,6 +222,10 @@ function createMockGraph(opts = {}) {
       async exitEditingMode(flag) {
         exitEditingCalls.push(flag);
         editingUuid = null;
+        const handlers = afterCommandListeners.get("logseq.editor/exit-editing-mode") || [];
+        for (const cb of handlers) {
+          cb();
+        }
       },
       registerSlashCommand(label, cb) {
         registeredSlashCommands.set(label, cb);
@@ -342,16 +361,21 @@ async function main() {
     assert.strictEqual(byKey.get("language").type, "string");
     assert.strictEqual(byKey.get("language").title, "Gospel Library Language Code");
     assert.strictEqual(byKey.get("language").default, "eng");
-    assert.strictEqual(byKey.get("useAppProtocol").title, "Use gospellibrary:// deep-link protocol instead of https://");
-    assert.strictEqual(byKey.get("nodePrefix").title, "Scripture Node Namespace Prefix");
-    assert.strictEqual(byKey.get("nodeGranularity").title, "Zettelkasten Node Granularity");
+    assert.strictEqual(
+      byKey.get("useAppProtocol").title,
+      "Use gospellibrary:// app deep links instead of https:// (Advanced)"
+    );
+    assert.strictEqual(byKey.get("nodePrefix").title, "Scripture Page Prefix (Optional)");
+    assert.strictEqual(byKey.get("nodeGranularity").title, "Group Scripture Pages by Verse or Chapter");
     assert.strictEqual(byKey.get("linkChaptersOnly").title, "Link standalone chapter references (e.g., Alma 32)");
 
     g.settings.language = "SPA";
-    g.settings.linkIcon = "[GL]";
+    g.settings.linkIcon = "[GL]\n";
+    g.settings.nodePrefix = "[[Scriptures/]]\n";
     let opts = plugin.getParserOptions();
     assert.strictEqual(opts.lang, "spa");
     assert.strictEqual(opts.icon, "GL");
+    assert.strictEqual(opts.nodePrefix, "Scriptures/");
 
     g.settings.language = "english-invalid";
     g.settings.linkIcon = "[]";
@@ -385,10 +409,9 @@ async function main() {
     for (const label of expectedCommands) {
       assert.ok(g.registeredCommandPalette.has(label), `Missing command palette item: ${label}`);
     }
-    assert.strictEqual(
-      g.registeredCommandPalette.get("Gospel Library: Link Scriptures in Current Block(s)").opts.keybinding.binding,
-      "mod+alt+s"
-    );
+    const blockLinkCmd = g.registeredCommandPalette.get("Gospel Library: Link Scriptures in Current Block(s)");
+    assert.strictEqual(blockLinkCmd.opts.keybinding.mode, "global");
+    assert.strictEqual(blockLinkCmd.opts.keybinding.binding, "mod+alt+s");
 
     // Slash command guards missing event/uuid and exits editing mode
     const slashFn = g.registeredSlashCommands.get("Link Scriptures to Gospel Library");
@@ -561,6 +584,17 @@ async function main() {
       "Read [[Scriptures/1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
     );
     assert.deepStrictEqual(g2.deletedPages, ["1 Nephi 3:7"]);
+
+    const g3 = createMockGraph();
+    g3.settings.nodeGranularity = "chapter";
+    g3.addPage({ name: "1 Ne. 3:7", originalName: "1 Ne. 3:7" });
+    g3.addBlock({ uuid: "blk-1", content: "Read [[1 Ne. 3:7]]." });
+    await plugin.transformBlockByUuid("blk-1", "link", false, true);
+    assert.strictEqual(
+      g3.blocks.get("blk-1").content,
+      "Read [[1 Nephi 3]]:7 [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
+    );
+    assert.deepStrictEqual(g3.deletedPages, ["1 Ne. 3:7"]);
   });
 
   await runAsyncTest("DB-graph [[uuid]] resolves abbreviations, restores lowercase DB titles, and skips inline code", async () => {
@@ -702,47 +736,25 @@ async function main() {
     assert.strictEqual(g.messages[g.messages.length - 1].msg, "Open a page first.");
   });
 
-  await runAsyncTest("convert-urls mode converts bare Gospel Library URLs (or falls back cleanly)", async () => {
+  await runAsyncTest("convert-urls mode converts bare Gospel Library URLs", async () => {
     const g = createMockGraph();
     const rawUrl = "https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7";
     g.addBlock({ uuid: "b-url", content: `See ${rawUrl}` });
     g.setCurrentBlock("b-url");
 
-    if (typeof LDSScriptureLinker.convertGospelLibraryUrlsInText === "function") {
-      await plugin.processSelectedOrCurrentBlocks("convert-urls");
-      assert.strictEqual(
-        g.blocks.get("b-url").content,
-        `See [[1 Nephi 3:7]] [📖](${rawUrl})`
-      );
+    assert.strictEqual(typeof LDSScriptureLinker.convertGospelLibraryUrlsInText, "function");
+    await plugin.processSelectedOrCurrentBlocks("convert-urls");
+    assert.strictEqual(
+      g.blocks.get("b-url").content,
+      `See [[1 Nephi 3:7]] [📖](${rawUrl})`
+    );
 
-      g.addBlock({ uuid: "b-url-page", content: `Another: ${rawUrl}` });
-      await plugin.processCurrentPage("convert-urls");
-      assert.strictEqual(
-        g.blocks.get("b-url-page").content,
-        `Another: [[1 Nephi 3:7]] [📖](${rawUrl})`
-      );
-    } else {
-      // Graceful fallback when parser does not expose convertGospelLibraryUrlsInText
-      await plugin.processSelectedOrCurrentBlocks("convert-urls");
-      assert.strictEqual(g.blocks.get("b-url").content, `See ${rawUrl}`);
-
-      // Delegation check with temporary stub
-      LDSScriptureLinker.convertGospelLibraryUrlsInText = (text) => ({
-        text: text.replace(rawUrl, `[[1 Nephi 3:7]] [📖](${rawUrl})`),
-        changed: true,
-        count: 1,
-        replacedPages: []
-      });
-      try {
-        await plugin.processCurrentPage("convert-urls");
-        assert.strictEqual(
-          g.blocks.get("b-url").content,
-          `See [[1 Nephi 3:7]] [📖](${rawUrl})`
-        );
-      } finally {
-        delete LDSScriptureLinker.convertGospelLibraryUrlsInText;
-      }
-    }
+    g.addBlock({ uuid: "b-url-page", content: `Another: ${rawUrl}` });
+    await plugin.processCurrentPage("convert-urls");
+    assert.strictEqual(
+      g.blocks.get("b-url-page").content,
+      `Another: [[1 Nephi 3:7]] [📖](${rawUrl})`
+    );
   });
 
   await runAsyncTest("scanRecentJournals links bracketed refs in last 7 days only and cleans orphans", async () => {
@@ -882,7 +894,7 @@ async function main() {
     // 5. beforeunload unsubscribes all listeners
     await g.beforeUnloadListeners[0]();
     assert.strictEqual(g.unsubscribed.db, 1);
-    assert.strictEqual(g.unsubscribed.afterCmd, 3);
+    assert.strictEqual(g.unsubscribed.afterCmd, 5);
     assert.strictEqual(g.unsubscribed.route, 1);
     assert.strictEqual(g.unsubscribed.graph, 1);
   });
@@ -894,7 +906,10 @@ async function main() {
 
     g.addBlock({ uuid: "blk-fast", title: "Pasted [[1 Ne. 3:7]]", content: undefined });
     g.addPage({ name: "1 Ne. 3:7", originalName: "1 Ne. 3:7" });
-    g.dbChangedListeners[0]({ blocks: [{ uuid: "blk-fast", page: { uuid: "page-notes" } }] });
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-fast", page: { uuid: "page-notes" } }],
+      txMeta: { outlinerOp: "save-block" }
+    });
     await flushMicrotasks(360);
     assert.strictEqual(
       g.blocks.get("blk-fast").title,
@@ -1016,6 +1031,395 @@ async function main() {
     await plugin.transformBlockByUuid("blk-ns-err", "link", false, true);
     global.logseq.Editor.getPagesFromNamespace = origGetNs;
     assert.deepStrictEqual(g.deletedPages, ["1 Ne. 3:7"]);
+
+    await g.beforeUnloadListeners[0]();
+  });
+
+  await runAsyncTest("Regression 1: exitEditingIfPossible() + inFlightBlocks race on mod+alt+s links both bare and bracketed refs with toast", async () => {
+    const g = createMockGraph();
+    plugin.main();
+
+    g.addPage({ name: "1 Ne. 3:7", originalName: "1 Ne. 3:7" });
+    g.addBlock({ uuid: "blk-race", content: "Compare Mark 3:15 and [[1 Ne. 3:7]]" });
+    g.setCurrentBlock("blk-race");
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-race", page: { uuid: "page-notes" } }],
+      txMeta: { outlinerOp: "save-block" }
+    });
+    await flushMicrotasks(200);
+
+    const cmd = g.registeredCommandPalette.get("Gospel Library: Link Scriptures in Current Block(s)");
+    await cmd.cb();
+
+    assert.strictEqual(
+      g.blocks.get("blk-race").content,
+      "Compare [[Mark 3:15]] [📖](https://www.churchofjesuschrist.org/study/scriptures/nt/mark/3?lang=eng&id=p15#p15) and [[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)"
+    );
+    assert.deepStrictEqual(g.deletedPages, ["1 Ne. 3:7"]);
+    const lastMsg = g.messages[g.messages.length - 1];
+    assert.strictEqual(lastMsg.type, "success");
+    assert.ok(lastMsg.msg.includes("Linked 2 scripture references"));
+
+    await g.beforeUnloadListeners[0]();
+  });
+
+  await runAsyncTest("Regression 2: background sync safety ignores unverified idle blocks and sync txMeta while editing", async () => {
+    const g = createMockGraph();
+    plugin.main();
+
+    g.addBlock({ uuid: "blk-sync-idle", content: "Synced [[1 Ne. 3:7]]" });
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-sync-idle", page: { uuid: "page-notes" } }]
+    });
+    await flushMicrotasks(220);
+    assert.strictEqual(g.blocks.get("blk-sync-idle").content, "Synced [[1 Ne. 3:7]]");
+
+    g.addBlock({ uuid: "blk-active", content: "Active edit" });
+    g.addBlock({ uuid: "blk-sync-active", content: "Synced during edit [[Alma 32:21]]" });
+    g.setEditingUuid("blk-active");
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-sync-active", page: { uuid: "page-notes" } }],
+      txMeta: { outlinerOp: "sync" }
+    });
+    await flushMicrotasks(220);
+    assert.strictEqual(g.blocks.get("blk-sync-active").content, "Synced during edit [[Alma 32:21]]");
+
+    // Unverified block on a different page while editing is also NOT rewritten
+    g.addBlock({
+      uuid: "blk-other-page-sync",
+      content: "Other page [[Moroni 10:4]]",
+      page: { uuid: "page-other" }
+    });
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-other-page-sync", page: { uuid: "page-other" } }]
+    });
+    await flushMicrotasks(220);
+    assert.strictEqual(g.blocks.get("blk-other-page-sync").content, "Other page [[Moroni 10:4]]");
+
+    await g.beforeUnloadListeners[0]();
+  });
+
+  await runAsyncTest("Regression 3: undo within 150ms debounce window cancels pending auto-link", async () => {
+    const g = createMockGraph();
+    plugin.main();
+
+    g.addBlock({ uuid: "blk-undo", content: "[[Alma 32:21]]" });
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-undo", page: { uuid: "page-notes" } }],
+      txMeta: { outlinerOp: "save-block" }
+    });
+
+    await flushMicrotasks(50);
+    g.blocks.get("blk-undo").content = "Reverted [[Alma 32:21]]";
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-undo", page: { uuid: "page-notes" } }],
+      txMeta: { outlinerOp: "undo" }
+    });
+
+    await flushMicrotasks(220);
+    assert.strictEqual(g.blocks.get("blk-undo").content, "Reverted [[Alma 32:21]]");
+
+    await g.beforeUnloadListeners[0]();
+  });
+
+  await runAsyncTest("Regression 4: Esc-after-pause flushes block via lightweight watcher and stops all timers afterward", async () => {
+    const g = createMockGraph();
+    plugin.main();
+
+    g.addBlock({ uuid: "blk-esc", content: "Paused [[1 Nephi 3:7]]" });
+    g.setEditingUuid("blk-esc");
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-esc", page: { uuid: "page-notes" } }],
+      txMeta: { outlinerOp: "edit-block" }
+    });
+    await flushMicrotasks(200);
+    assert.strictEqual(g.blocks.get("blk-esc").content, "Paused [[1 Nephi 3:7]]");
+
+    // Simulate Esc without DB.onChanged or exit-editing-mode command hook
+    g.setEditingUuid(null);
+    await flushMicrotasks(700);
+    assert.strictEqual(
+      g.blocks.get("blk-esc").content,
+      "Paused [[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)"
+    );
+
+    // Verify no polling watcher keeps calling checkEditing() once idle
+    let checkCalls = 0;
+    g.setCheckEditingImpl(async () => {
+      checkCalls++;
+      return null;
+    });
+    await flushMicrotasks(700);
+    assert.strictEqual(checkCalls, 0);
+
+    await g.beforeUnloadListeners[0]();
+  });
+
+  await runAsyncTest("Regression 5: autoLinkOnEdit: false with autoConvertPastedUrls: true converts pasted URLs on block exit", async () => {
+    const g = createMockGraph();
+    g.settings.autoLinkOnEdit = false;
+    g.settings.autoConvertPastedUrls = true;
+    plugin.main();
+
+    const rawUrl = "https://www.churchofjesuschrist.org/study/scriptures/bofm/alma/32?lang=eng&id=p21#p21";
+    g.addBlock({
+      uuid: "blk-url-auto",
+      content: `Keep [[1 Nephi 3:7]] raw, convert ${rawUrl}`
+    });
+    g.dbChangedListeners[0]({
+      blocks: [{ uuid: "blk-url-auto", page: { uuid: "page-notes" } }],
+      txMeta: { outlinerOp: "save-block" }
+    });
+    await flushMicrotasks(220);
+
+    assert.strictEqual(
+      g.blocks.get("blk-url-auto").content,
+      `Keep [[1 Nephi 3:7]] raw, convert [[Alma 32:21]] [📖](${rawUrl})`
+    );
+
+    await g.beforeUnloadListeners[0]();
+  });
+
+  await runAsyncTest("Regression 6: convert-urls respects opt-out, Org-mode is skipped with toast, and per-block errors do not abort batch scans", async () => {
+    const g = createMockGraph();
+    const rawUrl = "https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7";
+
+    // 1. convert-urls respects scripture-link:: false
+    g.addBlock({
+      uuid: "blk-url-optout",
+      content: `See ${rawUrl}\nscripture-link:: false`
+    });
+    const optOutUrlRes = await plugin.transformBlockByUuid("blk-url-optout", "convert-urls", false, true);
+    assert.strictEqual(optOutUrlRes.changed, false);
+    assert.strictEqual(g.blocks.get("blk-url-optout").content, `See ${rawUrl}\nscripture-link:: false`);
+
+    // 2. Org-mode block is skipped with toast on manual command
+    g.addBlock({
+      uuid: "blk-org",
+      format: "org",
+      content: "Read [[1 Nephi 3:7]]"
+    });
+    const orgRes = await plugin.transformBlockByUuid("blk-org", "link", true, true);
+    assert.strictEqual(orgRes.changed, false);
+    assert.strictEqual(g.blocks.get("blk-org").content, "Read [[1 Nephi 3:7]]");
+    assert.strictEqual(g.messages[g.messages.length - 1].msg, "Org-mode blocks are not supported yet.");
+
+    // 3. Per-block error resilience on processCurrentPage and scanRecentJournals
+    g.addBlock({ uuid: "blk-bad", content: "[[1 Nephi 3:7]]" });
+    g.addBlock({ uuid: "blk-good", content: "[[Alma 32:21]]" });
+    const origGetBlock = global.logseq.Editor.getBlock;
+    global.logseq.Editor.getBlock = async (uuid) => {
+      if (uuid === "blk-bad" || uuid === "blk-j-bad") {
+        throw new Error("Simulated malformed block error");
+      }
+      return origGetBlock(uuid);
+    };
+
+    try {
+      await plugin.processCurrentPage("link", { triggerMode: "brackets" });
+      assert.ok(g.blocks.get("blk-good").content.includes("[[Alma 32:21]] [📖]("));
+
+      const today = new Date();
+      const jPage = g.addPage({
+        uuid: "j-err",
+        name: "dec 4, 2026",
+        originalName: "Dec 4, 2026",
+        "journal?": true,
+        journalDay: formatLocalJournalDay(today)
+      });
+      g.addBlock({ uuid: "blk-j-bad", content: "[[1 Nephi 3:7]]", page: { uuid: jPage.uuid } });
+      g.addBlock({ uuid: "blk-j-good", content: "[[Moroni 10:4]]", page: { uuid: jPage.uuid } });
+
+      const jRes = await plugin.scanRecentJournals(7);
+      assert.strictEqual(jRes.count, 1);
+      assert.ok(g.blocks.get("blk-j-good").content.includes("[[Moroni 10:4]] [📖]("));
+    } finally {
+      global.logseq.Editor.getBlock = origGetBlock;
+    }
+  });
+
+  await runAsyncTest("Regression 7: #[[<uuid>]] DB tag is not rewritten and resolveUuidWikiLinks handles case-insensitive nodePrefix", async () => {
+    const g = createMockGraph({ isDbGraph: true });
+    const abbrevUuid = "44444444-5555-6666-7777-888888888888";
+    const prefixedUuid = "99999999-aaaa-bbbb-cccc-dddddddddddd";
+    g.addPage({ uuid: abbrevUuid, name: "1 ne. 3:7", originalName: "1 Ne. 3:7" });
+    g.addPage({ uuid: prefixedUuid, name: "scriptures/1 ne. 3:7", originalName: "scriptures/1 Ne. 3:7" });
+
+    g.addBlock({
+      uuid: "blk-tag-uuid",
+      title: `Tag #[[${abbrevUuid}]] and link [[${abbrevUuid}]].`
+    });
+    await plugin.transformBlockByUuid("blk-tag-uuid", "link", false, true);
+    assert.strictEqual(
+      g.blocks.get("blk-tag-uuid").title,
+      `Tag #[[${abbrevUuid}]] and link [[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7).`
+    );
+
+    g.settings.nodePrefix = "[[Scriptures/]]";
+    const resolved = await plugin.resolveUuidWikiLinks(
+      `Read [[${prefixedUuid}]]`,
+      "link",
+      plugin.getParserOptions()
+    );
+    assert.strictEqual(resolved.text, "Read [[scriptures/1 Ne. 3:7]]");
+    assert.strictEqual(resolved.resolvedByLowerTitle.size, 1);
+  });
+
+  await runAsyncTest("Regression 8: DB type: 'journal' & nested children in scanRecentJournals and processCurrentPage, plus 'on this page' no-match toasts", async () => {
+    const g = createMockGraph({ isDbGraph: true });
+    const today = new Date();
+
+    const dbChild = g.addBlock({
+      uuid: "j-child-1",
+      title: "Nested [[1 Ne. 3:7]]",
+      page: { uuid: "page-child-holder" }
+    });
+    const dbParent = g.addBlock({
+      uuid: "j-parent-1",
+      title: "Parent note",
+      page: { uuid: "j-db-today" },
+      children: [dbChild]
+    });
+    g.addPage({
+      uuid: "j-db-today",
+      title: "Dec 4, 2026",
+      type: "journal",
+      "journal?": false,
+      journalDay: formatLocalJournalDay(today),
+      blocks: [dbParent]
+    });
+
+    const jSummary = await plugin.scanRecentJournals(7);
+    assert.strictEqual(jSummary.pagesScanned, 1);
+    assert.strictEqual(jSummary.count, 1);
+    assert.ok(g.blocks.get("j-child-1").title.includes("[[1 Nephi 3:7]] [📖]("));
+
+    // Nested children on current page + no-match toast wording
+    const pageChild = g.addBlock({
+      uuid: "p-child-1",
+      title: "Child [[Moroni 10:4]]",
+      page: { uuid: "page-nested-holder" }
+    });
+    const pageParent = g.addBlock({
+      uuid: "p-parent-1",
+      title: "Bare 1 Nephi 3:7",
+      page: { uuid: "page-nested" },
+      children: [pageChild]
+    });
+    g.setCurrentPage({
+      uuid: "page-nested",
+      title: "Nested Page",
+      blocks: [pageParent]
+    });
+
+    await plugin.processCurrentPage("link", { triggerMode: "brackets" });
+    assert.ok(g.blocks.get("p-child-1").title.includes("[[Moroni 10:4]] [📖]("));
+
+    // Running bracketed page link again shows bracketed-hint "on this page" message
+    await plugin.processCurrentPage("link", { triggerMode: "brackets" });
+    assert.strictEqual(
+      g.messages[g.messages.length - 1].msg,
+      "No unlinked bracketed ([[...]]) scripture references found on this page."
+    );
+
+    // Running smart page link when nothing matches uses "on this page" (not "in this page")
+    g.blocks.get("p-parent-1").title = "Plain notes without scriptures";
+    await plugin.processCurrentPage("link", { triggerMode: "smart" });
+    assert.strictEqual(
+      g.messages[g.messages.length - 1].msg,
+      "No unlinked scripture references found on this page."
+    );
+  });
+
+  await runAsyncTest("Regression 9: cleanupOrphanedSourcePages handles DB page.title-only and Markdown name-first queries", async () => {
+    // 1. DB graph with page.title only (no name / originalName)
+    const gDb = createMockGraph({ isDbGraph: true });
+    const dbAbbrevUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    gDb.addPage({ uuid: dbAbbrevUuid, title: "1 Ne. 3:7" });
+    gDb.addBlock({ uuid: "blk-db-title", title: `See [[${dbAbbrevUuid}]]` });
+
+    const seenDbIdents = [];
+    const origDbRefs = global.logseq.Editor.getPageLinkedReferences;
+    global.logseq.Editor.getPageLinkedReferences = async (ident) => {
+      seenDbIdents.push(ident);
+      return origDbRefs.call(global.logseq.Editor, ident);
+    };
+
+    await plugin.transformBlockByUuid("blk-db-title", "link", false, true);
+    assert.deepStrictEqual(seenDbIdents, [dbAbbrevUuid]);
+    assert.deepStrictEqual(gDb.deletedPages, ["1 Ne. 3:7"]);
+
+    // 2. Markdown graph passes page name (not UUID) to getPageLinkedReferences / getPageProperties / getPageBlocksTree
+    const gMd = createMockGraph({ isDbGraph: false });
+    gMd.addPage({ uuid: "uuid-md-1ne", name: "1 ne. 3:7", originalName: "1 Ne. 3:7" });
+    gMd.addBlock({ uuid: "blk-md-name", content: "See [[1 Ne. 3:7]]" });
+
+    const mdCalls = { refs: [], props: [], blocks: [] };
+    const origMdRefs = global.logseq.Editor.getPageLinkedReferences;
+    const origMdProps = global.logseq.Editor.getPageProperties;
+    const origMdBlocks = global.logseq.Editor.getPageBlocksTree;
+    global.logseq.Editor.getPageLinkedReferences = async (ident) => {
+      mdCalls.refs.push(ident);
+      return origMdRefs.call(global.logseq.Editor, ident);
+    };
+    global.logseq.Editor.getPageProperties = async (ident) => {
+      mdCalls.props.push(ident);
+      return origMdProps.call(global.logseq.Editor, ident);
+    };
+    global.logseq.Editor.getPageBlocksTree = async (ident) => {
+      mdCalls.blocks.push(ident);
+      return origMdBlocks.call(global.logseq.Editor, ident);
+    };
+
+    await plugin.transformBlockByUuid("blk-md-name", "link", false, true);
+    assert.deepStrictEqual(mdCalls.refs, ["1 Ne. 3:7"]);
+    assert.deepStrictEqual(mdCalls.props, ["1 Ne. 3:7"]);
+    assert.deepStrictEqual(mdCalls.blocks, ["1 Ne. 3:7"]);
+    assert.deepStrictEqual(gMd.deletedPages, ["1 Ne. 3:7"]);
+  });
+
+  await runAsyncTest("Regression 10: bulk insert-blocks imports, move/indent ops, and dotted properties are protected", async () => {
+    const g = createMockGraph({ isDbGraph: true });
+    plugin.main();
+
+    // 1. Bulk insert-blocks batch (blocks.length > 2) while idle (Readwise/Zotero import) is ignored
+    const imp1 = g.addBlock({ uuid: "imp-1", title: "Imported [[1 Ne. 3:7]]", page: { uuid: "page-readwise" } });
+    const imp2 = g.addBlock({ uuid: "imp-2", title: "Imported [[Alma 32:21]]", page: { uuid: "page-readwise" } });
+    const imp3 = g.addBlock({
+      uuid: "imp-3",
+      title: "https://www.churchofjesuschrist.org/study/scriptures/bofm/moro/10?lang=eng&id=p4#p4",
+      page: { uuid: "page-readwise" }
+    });
+    g.setEditingUuid(null);
+    g.dbChangedListeners[0]({
+      blocks: [imp1, imp2, imp3],
+      txMeta: { outlinerOp: "insert-blocks" }
+    });
+    await flushMicrotasks(220);
+    assert.strictEqual(g.blocks.get("imp-1").title, "Imported [[1 Ne. 3:7]]");
+    assert.strictEqual(g.blocks.get("imp-2").title, "Imported [[Alma 32:21]]");
+    assert.ok(!g.blocks.get("imp-3").title.includes("[[Moroni 10:4]]"));
+
+    // 2. Block move/indent/outdent/append ops while idle do not trigger background auto-linking
+    for (const op of ["move-blocks", "indent", "outdent", "append"]) {
+      const blk = g.addBlock({ uuid: `blk-${op}`, title: "Moved [[1 Ne. 3:7]]", page: { uuid: "page-notes" } });
+      g.dbChangedListeners[0]({ blocks: [blk], txMeta: { outlinerOp: op } });
+      await flushMicrotasks(180);
+      assert.strictEqual(g.blocks.get(`blk-${op}`).title, "Moved [[1 Ne. 3:7]]", `${op} should not auto-link`);
+    }
+
+    // 3. Dotted property line (zotero.url::) protects DB UUIDs in resolveUuidWikiLinks
+    const zotUuid = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff";
+    g.addPage({ uuid: zotUuid, name: "1 ne. 3:7", originalName: "1 Ne. 3:7" });
+    g.addBlock({
+      uuid: "blk-zot-prop",
+      title: `zotero.url:: [[${zotUuid}]]\nStudy [[${zotUuid}]].`
+    });
+    await plugin.transformBlockByUuid("blk-zot-prop", "link", false, true);
+    assert.strictEqual(
+      g.blocks.get("blk-zot-prop").title,
+      `zotero.url:: [[${zotUuid}]]\nStudy [[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7).`
+    );
 
     await g.beforeUnloadListeners[0]();
   });

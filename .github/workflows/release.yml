@@ -35,7 +35,6 @@ jobs:
             index.js \
             scripture-parser.js \
             icon.svg \
-            demo.gif \
             README.md \
             LICENSE \
             node_modules/@logseq/libs/dist/lsplugin.user.js \

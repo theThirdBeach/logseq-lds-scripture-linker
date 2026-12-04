@@ -802,4 +802,258 @@ runTest("Pass-2 fixes: Psalm singular canonical, single-chapter parseReference, 
   );
 });
 
+runTest("Pass-3 fixes: Roman aliases, ambiguous aliases, comma backtracking, sanitization, URL hardening, prefix migration, and URL wrappers", () => {
+  // 1. Roman-numeral & numbered-book abbreviated aliases
+  const romanJohn = linkScripturesInText("See I Jn. 4:19, II Jn. 1:6, and III Jn. 1:4.", { triggerMode: "all" });
+  assert.strictEqual(
+    romanJohn.text,
+    "See [[1 John 4:19]] [📖](https://www.churchofjesuschrist.org/study/scriptures/nt/1-jn/4?lang=eng&id=p19#p19), " +
+      "[[2 John 1:6]] [📖](https://www.churchofjesuschrist.org/study/scriptures/nt/2-jn/1?lang=eng&id=p6#p6), and " +
+      "[[3 John 1:4]] [📖](https://www.churchofjesuschrist.org/study/scriptures/nt/3-jn/1?lang=eng&id=p4#p4)."
+  );
+
+  for (const [raw, expectedRef] of [
+    ["First Jn 4:19", "1 John 4:19"],
+    ["Second Jn 1:6", "2 John 1:6"],
+    ["Third Jn 1:4", "3 John 1:4"],
+    ["I Sam. 17:45", "1 Samuel 17:45"],
+    ["II Sam. 12:1", "2 Samuel 12:1"],
+    ["I Kgs. 19:12", "1 Kings 19:12"],
+    ["II Kgs. 6:16", "2 Kings 6:16"],
+    ["I Chr. 29:11", "1 Chronicles 29:11"],
+    ["II Chr. 7:14", "2 Chronicles 7:14"],
+    ["I Cor. 13:4", "1 Corinthians 13:4"],
+    ["II Cor. 5:17", "2 Corinthians 5:17"],
+    ["I Thes. 5:16", "1 Thessalonians 5:16"],
+    ["II Thes. 3:3", "2 Thessalonians 3:3"],
+    ["I Tim. 4:12", "1 Timothy 4:12"],
+    ["II Tim. 1:7", "2 Timothy 1:7"],
+    ["I Pet. 3:15", "1 Peter 3:15"],
+    ["II Pet. 1:4", "2 Peter 1:4"]
+  ]) {
+    const parsed = parseReference(raw);
+    assert.ok(parsed, `Expected parseReference to succeed for ${raw}`);
+    assert.strictEqual(parsed.canonicalRef, expectedRef);
+  }
+
+  // 2. Ambiguous aliases: matt, philip, judges
+  assert.ok(AMBIGUOUS_ALIASES.has("matt"));
+  assert.ok(AMBIGUOUS_ALIASES.has("philip"));
+  assert.ok(AMBIGUOUS_ALIASES.has("judges"));
+  assert.strictEqual(linkScripturesInText("Meeting with Matt 5:15", { triggerMode: "smart" }).changed, false);
+  assert.strictEqual(linkScripturesInText("Talk with Philip 2:5", { triggerMode: "smart" }).changed, false);
+  assert.strictEqual(linkScripturesInText("There were Judges 6:12 today", { triggerMode: "smart" }).changed, false);
+  assert.strictEqual(linkScripturesInText("Read Matt. 5:48.", { triggerMode: "smart" }).count, 1);
+
+  // 3. VERSE_LIST_PATTERN multi-digit comma backtracking
+  const commaChap = linkScripturesInText("See Alma 32:21, 33:1", { triggerMode: "all" });
+  assert.strictEqual(
+    commaChap.text,
+    "See [[Alma 32:21]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/alma/32?lang=eng&id=p21#p21), 33:1"
+  );
+  const commaOrdinal = linkScripturesInText("See 1 Nephi 3:7, 12th verse", { triggerMode: "all" });
+  assert.strictEqual(
+    commaOrdinal.text,
+    "See [[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7), 12th verse"
+  );
+
+  // 4. Sanitization of nodePrefix and linkIcon (strips [], \r, \n)
+  const sanitizedPrefixRes = linkScripturesInText("[[1 Nephi 3:7]]", {
+    nodePrefix: "[[Scriptures/]]\r\n",
+    linkIcon: " [🔗]\r\n "
+  });
+  assert.strictEqual(
+    sanitizedPrefixRes.text,
+    "[[Scriptures/1 Nephi 3:7]] [🔗](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)"
+  );
+  const existingSanitizedPrefix = linkScripturesInText("[[Scriptures/1 Nephi 3:7]]", {
+    nodePrefix: "[[Scriptures/]]\n"
+  });
+  assert.strictEqual(
+    existingSanitizedPrefix.text,
+    "[[Scriptures/1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)"
+  );
+
+  // 5. Hardened parseGospelLibraryUrl & chapter-only Articles of Faith
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7%"),
+    null
+  );
+  const malformedUrlText = "Bad: https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7%";
+  assert.strictEqual(convertGospelLibraryUrlsInText(malformedUrlText).changed, false);
+  assert.strictEqual(convertGospelLibraryUrlsInText(malformedUrlText).text, malformedUrlText);
+
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p3-5#p3"),
+    "1 Nephi 3:3-5"
+  );
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7-p7#p7"),
+    "1 Nephi 3:7"
+  );
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng#p3-5"),
+    "1 Nephi 3:3-5"
+  );
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng#p7-p7"),
+    "1 Nephi 3:7"
+  );
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p10-p5"),
+    null
+  );
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p05"),
+    null
+  );
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p0-p3"),
+    null
+  );
+  assert.strictEqual(
+    parseGospelLibraryUrl("https://www.churchofjesuschrist.org/study/scriptures/pgp/a-of-f/1?lang=eng"),
+    "Articles of Faith 1"
+  );
+  const aofChapterConverted = convertGospelLibraryUrlsInText(
+    "https://www.churchofjesuschrist.org/study/scriptures/pgp/a-of-f/1?lang=eng"
+  );
+  assert.strictEqual(
+    aofChapterConverted.text,
+    "[[Articles of Faith 1]] [📖](https://www.churchofjesuschrist.org/study/scriptures/pgp/a-of-f/1?lang=eng)"
+  );
+
+  // 6. Case-insensitive stripNodePrefix & changed/cleared non-slash nodePrefix migration/unlink
+  const casePrefixUnlink = unlinkScripturesInText(
+    "[[Scripture - 1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)",
+    { nodePrefix: "scripture - " }
+  );
+  assert.strictEqual(casePrefixUnlink.text, "1 Nephi 3:7");
+
+  const clearedPrefixVerse =
+    "See [[Scripture - 1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7) and " +
+    "[Nephi's courage](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7).";
+  const unlinkedClearedVerse = unlinkScripturesInText(clearedPrefixVerse, { nodePrefix: "" });
+  assert.strictEqual(unlinkedClearedVerse.count, 1);
+  assert.strictEqual(
+    unlinkedClearedVerse.text,
+    "See 1 Nephi 3:7 and [Nephi's courage](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
+  );
+  assert.deepStrictEqual(unlinkedClearedVerse.replacedPages, [{ rawTarget: "Scripture - 1 Nephi 3:7", newTarget: null }]);
+
+  const migratedVerse = reformatScripturesInText(clearedPrefixVerse, { nodePrefix: "Ref/" });
+  assert.strictEqual(migratedVerse.count, 1);
+  assert.strictEqual(
+    migratedVerse.text,
+    "See [[Ref/1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7) and " +
+      "[Nephi's courage](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
+  );
+  assert.deepStrictEqual(migratedVerse.replacedPages, [
+    { rawTarget: "Scripture - 1 Nephi 3:7", newTarget: "Ref/1 Nephi 3:7" }
+  ]);
+
+  const clearedPrefixChapGran =
+    "See [[Scripture - 1 Nephi 3]]:7 [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7).";
+  const unlinkedChapGran = unlinkScripturesInText(clearedPrefixChapGran, { nodePrefix: "" });
+  assert.strictEqual(unlinkedChapGran.text, "See 1 Nephi 3:7.");
+  assert.deepStrictEqual(unlinkedChapGran.replacedPages, [{ rawTarget: "Scripture - 1 Nephi 3", newTarget: null }]);
+
+  const migratedChapGran = reformatScripturesInText(clearedPrefixChapGran, {
+    nodePrefix: "",
+    nodeGranularity: "chapter"
+  });
+  assert.strictEqual(
+    migratedChapGran.text,
+    "See [[1 Nephi 3]]:7 [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)."
+  );
+  assert.deepStrictEqual(migratedChapGran.replacedPages, [{ rawTarget: "Scripture - 1 Nephi 3", newTarget: "1 Nephi 3" }]);
+
+  const prefixedAofChapter =
+    "[[Scripture - Articles of Faith 1]] [📖](https://www.churchofjesuschrist.org/study/scriptures/pgp/a-of-f/1?lang=eng)";
+  const reformatPrefixedAof = reformatScripturesInText(prefixedAofChapter, { nodePrefix: "", lang: "spa" });
+  assert.strictEqual(
+    reformatPrefixedAof.text,
+    "[[Articles of Faith 1]] [📖](https://www.churchofjesuschrist.org/study/scriptures/pgp/a-of-f/1?lang=spa)"
+  );
+  assert.deepStrictEqual(reformatPrefixedAof.replacedPages, [
+    { rawTarget: "Scripture - Articles of Faith 1", newTarget: "Articles of Faith 1" }
+  ]);
+
+  // 7. convertGospelLibraryUrlsInText opt-out & quote/Markdown wrappers
+  const urlOptOut =
+    "https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7\nscripture-link:: false";
+  assert.strictEqual(convertGospelLibraryUrlsInText(urlOptOut).changed, false);
+  assert.strictEqual(convertGospelLibraryUrlsInText(urlOptOut).text, urlOptOut);
+
+  const baseUrl = "https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7";
+  const expectedLink = `[[1 Nephi 3:7]] [📖](${baseUrl})`;
+  for (const [wrapped, expected] of [
+    [`"${baseUrl}"`, `"${expectedLink}"`],
+    [`'${baseUrl}'`, `'${expectedLink}'`],
+    [`"<${baseUrl}>"`, `"${expectedLink}"`],
+    [`**${baseUrl}**`, `**${expectedLink}**`],
+    [`*${baseUrl}*`, `*${expectedLink}*`],
+    [`~~${baseUrl}~~`, `~~${expectedLink}~~`],
+    [`_${baseUrl}_`, `_${expectedLink}_`],
+    [`==${baseUrl}==`, `==${expectedLink}==`],
+    [`^^${baseUrl}^^`, `^^${expectedLink}^^`],
+    [`|${baseUrl}|`, `|${expectedLink}|`]
+  ]) {
+    const res = convertGospelLibraryUrlsInText(wrapped);
+    assert.strictEqual(res.count, 1, `Expected conversion for ${wrapped}`);
+    assert.strictEqual(res.text, expected, `Expected preserved wrapper for ${wrapped}`);
+  }
+
+  const hashOnlyUrl = "https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng#p7";
+  for (const [wrapped, expected] of [
+    [`==${hashOnlyUrl}==`, `==${expectedLink}==`],
+    [`^^${hashOnlyUrl}^^`, `^^${expectedLink}^^`],
+    [`|${hashOnlyUrl}|`, `|${expectedLink}|`]
+  ]) {
+    const res = convertGospelLibraryUrlsInText(wrapped);
+    assert.strictEqual(res.count, 1, `Expected hash-only conversion for ${wrapped}`);
+    assert.strictEqual(res.text, expected, `Expected preserved verse & wrapper for ${wrapped}`);
+  }
+
+  // 8. Round-2 polish regressions: direct AoF chapter reformat, UUID unlink on bad URL, and prefix boundary guard
+  const directAofChapter =
+    "[Articles of Faith 1](https://www.churchofjesuschrist.org/study/scriptures/pgp/a-of-f/1?lang=eng)";
+  const reformatDirectAofToHybrid = reformatScripturesInText(directAofChapter, { linkStyle: "hybrid", lang: "spa" });
+  assert.strictEqual(reformatDirectAofToHybrid.count, 1);
+  assert.strictEqual(
+    reformatDirectAofToHybrid.text,
+    "[[Articles of Faith 1]] [📖](https://www.churchofjesuschrist.org/study/scriptures/pgp/a-of-f/1?lang=spa)"
+  );
+
+  const uuidBadHybrid =
+    "[[11111111-2222-3333-4444-555555555555]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7%)";
+  const uuidBadDirect =
+    "[11111111-2222-3333-4444-555555555555](https://www.churchofjesuschrist.org/study/scriptures/bofm/introduction?lang=eng)";
+  assert.strictEqual(unlinkScripturesInText(uuidBadHybrid).changed, false);
+  assert.strictEqual(unlinkScripturesInText(uuidBadHybrid).text, uuidBadHybrid);
+  assert.strictEqual(unlinkScripturesInText(uuidBadDirect).changed, false);
+  assert.strictEqual(unlinkScripturesInText(uuidBadDirect).text, uuidBadDirect);
+
+  const customHybridBookCollision =
+    "[[Study of 2 John 1:6]] [📖](https://www.churchofjesuschrist.org/study/scriptures/nt/john/1?lang=eng&id=p6#p6) and " +
+    "[[My notes on 1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)";
+  assert.strictEqual(unlinkScripturesInText(customHybridBookCollision, { nodePrefix: "" }).changed, false);
+  assert.strictEqual(
+    reformatScripturesInText(customHybridBookCollision, { nodePrefix: "Ref/", lang: "spa" }).changed,
+    false
+  );
+
+  // 9. Round-3 conflict hardening: dotted property keys (e.g. zotero.url::, book.ref::) stay protected
+  const dottedPropBlock =
+    "zotero.url:: https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7\n" +
+    "book.ref:: [[1 Ne. 3:7]]\n" +
+    "Note on [[Alma 32:21]].";
+  const linkedDotted = linkScripturesInText(dottedPropBlock);
+  assert.strictEqual(linkedDotted.count, 1);
+  assert.ok(linkedDotted.text.startsWith(
+    "zotero.url:: https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7\nbook.ref:: [[1 Ne. 3:7]]\n"
+  ));
+  assert.strictEqual(convertGospelLibraryUrlsInText(dottedPropBlock).changed, false);
+});
+
 console.log("\nAll scripture auto-linker tests passed!");

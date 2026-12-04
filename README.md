@@ -1,10 +1,21 @@
 # Gospel Library Scripture Auto-Linker for Logseq
 
-Automatically transforms scripture references across all 5 Standard Works of The Church of Jesus Christ of Latter Day Saints into **Logseq Zettelkasten Nodes + Gospel Library deep links** (with exact verse scrolling and highlighting).
+Automatically transforms scripture references across all 5 Standard Works of The Church of Jesus Christ of Latter-day Saints into **linked Logseq pages (Zettelkasten nodes) + clickable Gospel Library links that jump straight to and highlight the exact verse**.
 
 ![Gospel Library Scripture Auto-Linker Demo](./demo.gif)
 
-*Preview animation of the linking workflow (note: default settings use the `[[1 Nephi 3:7]]` bracket trigger).*
+*Animation of automatic scripture linking in action. Out of the box, the plugin uses the `[[1 Nephi 3:7]]` bracket trigger (`brackets` mode) so ordinary text never links unexpectedly; if you prefer typing scriptures without brackets, switch **Scripture Trigger Mode** to `smart` in Plugin Settings.*
+
+---
+
+## ⚡ Quick Start (First 60 Seconds)
+
+1. **Install:** In Logseq, click the `...` top-right menu → **Plugins** → **Marketplace**, search for **Gospel Library Scripture Auto-Linker**, and click **Install**.
+2. **Try it out:** Type `[[1 Ne. 3:7]]` in any note and press `Enter` (or click outside the block).
+3. **See the result:** The plugin turns it into `[[1 Nephi 3:7]] [📖](...)`:
+   * Clicking `[[1 Nephi 3:7]]` opens your Logseq page for that verse, which gathers every note referencing it under **Linked References**.
+   * Clicking `[📖](...)` opens Gospel Library scrolled directly to verse 7 with the verse highlighted.
+4. **Customize (Optional):** Open **Plugin Settings** (`...` top-right menu → **Plugins** → click the gear icon `⚙️` next to **Gospel Library Scripture Auto-Linker**) if you want to switch **Scripture Trigger Mode** to `smart` (auto-link without brackets) or adjust link formatting.
 
 ---
 
@@ -20,28 +31,28 @@ Automatically transforms scripture references across all 5 Standard Works of The
   * Cross-chapter ranges (`Alma 32:21-33:1`) → `[[Alma 32:21-33:1]]` with `?lang=eng&id=p21#p21`
   * Multiple verses (`Alma 32:21, 27`) → `?lang=eng&id=p21,p27#p21`
   * Semicolon continuations (`1 Nephi 3:7; 4:6` or `[[1 Nephi 3:7; 4:6]]`) → links each chapter/verse reference individually
-* **Convert Pasted Gospel Library URLs Automatically:** Paste `churchofjesuschrist.org/study/scriptures/...` or `gospellibrary://content/scriptures/...` links copied from Gospel Library's **Share → Copy Link** and press `Enter` (or exit the block) to convert them automatically into your configured link format (`[[1 Nephi 3:7]] [📖](...)` or `[1 Nephi 3:7](...)`), or convert them on demand via the Command Palette.
+* **Convert Pasted Gospel Library URLs Automatically:** Paste `churchofjesuschrist.org/study/scriptures/...` or `gospellibrary://content/scriptures/...` links copied from Gospel Library's **Share → Copy Link** and press `Enter` (or exit the block) to convert them automatically into your configured link format (`[[1 Nephi 3:7]] [📖](...)` or `[1 Nephi 3:7](...)`), or convert them on demand by opening the Command Palette (`Ctrl+Shift+P` on Windows/Linux, `Cmd+Shift+P` on macOS) and running `Gospel Library: Convert Pasted Gospel Library URLs on Current Page` (or `...in Current Block(s)`).
 * **Safe Context & Bounds Checking:** Automatically skips fenced code blocks, inline code, Org blocks (`#+BEGIN_QUERY`, `#+BEGIN_SRC`), Logseq `{{...}}` macros/queries, block properties (`title::`, `alias::`, or `scripture-link:: false` opt-out), hashtag wikilinks (`#[[...]]`), existing Markdown links, clock times (`5:30pm`, `3:05`), and out-of-range chapters/verses (up to 176 verses, or 13 for Articles of Faith).
 * **Flexible Formatting & Zettelkasten Options:**
   * **Hybrid / Zettelkasten Mode (Default):** `[[1 Nephi 3:7]] [📖](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)`
   * **Direct External Link Mode:** `[1 Nephi 3:7](https://www.churchofjesuschrist.org/study/scriptures/bofm/1-ne/3?lang=eng&id=p7#p7)`
   * **Chapter-Level Nodes & Namespace Prefixes:** Group notes under `[[1 Nephi 3]]:7` or `[[Scriptures/1 Nephi 3:7]]`.
 * **Multi-Language Gospel Library URLs:** Supports any 3-letter Gospel Library language code (`eng`, `spa`, `por`, `fra`, `deu`, `ita`, `jpn`, `kor`, `zho`, `zhs`, etc.) in generated URLs. *(Note: scripture book recognition matches English names and abbreviations.)*
-* **Works with Both Logseq DB & Logseq Markdown Graphs.**
+* **Supports Logseq Markdown and Logseq DB Graphs:** Works seamlessly across both Markdown and DB graphs. Org-mode graphs and blocks are skipped safely and are not yet supported in v1.0.
 
 ---
 
 ## 🚀 Usage
 
-1. **Automatic (Default `brackets` mode):** Type any scripture reference inside `[[...]]` (e.g., `Nephi's willingness in [[1 Ne. 3:7]] shows active faith.`) and press `Enter` or exit the block. It canonicalizes to `[[1 Nephi 3:7]] [📖](...)`, moves any empty `1 Ne. 3:7` page to the Recycle Bin, and never misfires on ordinary words or times.
-2. **Mobile Sync Workflow:** On Logseq Mobile, type scripture references inside `[[...]]` (e.g., `[[1 Ne. 3:7]]`)—they stay clean and readable as native wikilinks on your phone. Synced blocks are not modified in the background on Desktop until you edit and exit the block, or run **Gospel Library: Scan & Link Bracketed Scriptures in Recent Journals (7 Days)** or **Gospel Library: Link Bracketed Scriptures on Current Page**.
+1. **Automatic (Default `brackets` mode):** Type any scripture reference inside `[[...]]` (e.g., `Nephi's willingness in [[1 Ne. 3:7]] shows active faith.`) and press `Enter` or exit the block. It standardizes to `[[1 Nephi 3:7]] [📖](...)`, safely cleans up any empty intermediate `1 Ne. 3:7` page (see [Orphan-Page Cleanup Safety](#-orphan-page-cleanup-safety)), and never misfires on ordinary words or times.
+2. **Mobile Sync Workflow:** Logseq's mobile app does not run plugins, so scripture links are added when your notes sync to Desktop. On Logseq Mobile, type scripture references inside `[[...]]` (e.g., `[[1 Ne. 3:7]]`)—they stay clean and readable as native wikilinks on your phone. Synced blocks are not modified in the background on Desktop until you edit and exit the block, or open the Command Palette (`Ctrl+Shift+P` on Windows/Linux, `Cmd+Shift+P` on macOS) and run **Gospel Library: Scan & Link Bracketed Scriptures in Recent Journals (7 Days)** or **Gospel Library: Link Bracketed Scriptures on Current Page**.
 3. **Keyboard Shortcut (Links bare text too):** Press `Ctrl+Alt+S` (or `Cmd+Option+S` on macOS) inside a block or across multiple selected blocks to link even unbracketed scripture references in that block.
-4. **Slash Command (Links bare text too):** Type `/Link Scriptures to Gospel Library` in any block.
-5. **Block Context Menu:** Right-click a block bullet and select:
+4. **Slash Command (Links bare text too):** Type `/` in any block to open the slash menu, type `link` to filter to **Link Scriptures to Gospel Library**, and press `Enter`.
+5. **Block Context Menu:** Right-click the bullet dot (`•`) to the left of a block and select:
    * **Link Scriptures to Gospel Library** *(links bare/unbracketed references in that block too)*
    * **Unlink Gospel Library Scriptures**
-6. **Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):**
-   * `Gospel Library: Link Scriptures in Current Block(s)` *(`mod+alt+s` — links bare and bracketed references)*
+6. **Command Palette (`Ctrl+Shift+P` on Windows/Linux, `Cmd+Shift+P` on macOS):**
+   * `Gospel Library: Link Scriptures in Current Block(s)` *(`Ctrl+Alt+S` / `Cmd+Option+S` — links bare and bracketed references)*
    * `Gospel Library: Link Bracketed Scriptures on Current Page` *(`[[...]]` references only)*
    * `Gospel Library: Link All Scriptures on Current Page (Smart)` *(safe for pasted talks/articles using smart rules)*
    * `Gospel Library: Unlink Scriptures in Current Block(s)`
@@ -78,13 +89,16 @@ Automatically transforms scripture references across all 5 Standard Works of The
 | **Automatically link scriptures as you take notes** | `autoLinkOnEdit` | `true` | `true` / `false`. Converts references automatically when you press `Enter` or exit a block. |
 | **Scripture Trigger Mode** | `triggerMode` | `"brackets"` | `"brackets"`, `"smart"`, or `"all"`. Controls which references auto-link on block edit. |
 | **Automatically convert pasted Gospel Library URLs** | `autoConvertPastedUrls` | `true` | `true` / `false`. Automatically converts pasted `churchofjesuschrist.org/study/scriptures/...` or `gospellibrary://...` URLs when you press `Enter` or exit a block. |
-| **Scripture Link Format** | `linkStyle` | `"hybrid"` | `"hybrid"` (`[[1 Nephi 3:7]] [📖](url)`) or `"direct"` (`[1 Nephi 3:7](url)`). In `"direct"` mode, `[[...]]` becomes `[1 Nephi 3:7](url)` in `"brackets"` mode, during manual block commands/Reformat, and on `Link Bracketed Scriptures on Current Page`; during `"smart"`/`"all"` auto-linking (or `Link All Scriptures on Current Page (Smart)`), bare references become direct links while explicit `[[...]]` references remain hybrid nodes. |
+| **Scripture Link Format** | `linkStyle` | `"hybrid"` | `"hybrid"` (`[[1 Nephi 3:7]] [📖](url)`) creates a Logseq page plus an icon link; `"direct"` (`[1 Nephi 3:7](url)`) creates an inline link with no extra page. *(In `"smart"`/`"all"` auto-linking, `"direct"` keeps any explicit `[[...]]` you typed as hybrid page links while turning unbracketed text into direct links.)* |
 | **Gospel Library Link Icon** | `linkIcon` | `"📖"` | Icon or text label for the external Gospel Library link in `"hybrid"` mode. |
 | **Gospel Library Language Code** | `language` | `"eng"` | Any 3-letter Church language code (e.g., `eng`, `spa`, `por`, `fra`, `deu`, `ita`, `jpn`, `kor`, `zho`, `zhs`). Book matching uses English names/abbreviations. **Ignored when `useAppProtocol` is `true`**. |
-| **Use gospellibrary:// deep-link protocol instead of https://** | `useAppProtocol` | `false` | `true` / `false`. Standard `https://` links work in browsers and open the Gospel Library app on iOS/Android; enable only if your OS handles `gospellibrary://` directly. Omits `?lang=...` from generated URLs. |
-| **Scripture Node Namespace Prefix** | `nodePrefix` | `""` | **Markdown graphs only for `/` namespaces** (e.g., `"Scriptures/"` → `[[Scriptures/1 Nephi 3:7]]`). In **Logseq DB graphs**, avoid `/` in page titles (leave blank or use a non-slash prefix like `"Scripture - "`). |
-| **Zettelkasten Node Granularity** | `nodeGranularity` | `"verse"` | `"verse"` (`[[1 Nephi 3:7]]`) or `"chapter"` (`[[1 Nephi 3]]:7 [📖](url)`). `"chapter"` prevents verse-range fragmentation (`Moroni 10:4` and `Moroni 10:3-5` share `[[Moroni 10]]`) and avoids `:` characters in Markdown filenames. |
+| **Use gospellibrary:// app deep links instead of https:// (Advanced)** | `useAppProtocol` | `false` | `true` / `false`. Standard `https://` links work in browsers and open the Gospel Library app on iOS/Android; enable only if your OS handles `gospellibrary://` directly. Omits `?lang=...` from generated URLs. |
+| **Scripture Page Prefix (Optional)** | `nodePrefix` | `""` | Not sure whether you have a Markdown or DB graph? Leave this blank—default settings work safely on both. **Markdown graphs only for `/` namespaces** (e.g., `"Scriptures/"` → `[[Scriptures/1 Nephi 3:7]]`). In **Logseq DB graphs**, avoid `/` in page titles (leave blank or use a non-slash prefix like `"Scripture - "`). |
+| **Group Scripture Pages by Verse or Chapter** | `nodeGranularity` | `"verse"` | `"verse"` (`[[1 Nephi 3:7]]`) or `"chapter"` (`[[1 Nephi 3]]:7 [📖](url)`). `"chapter"` prevents verse-range fragmentation (`Moroni 10:4` and `Moroni 10:3-5` share `[[Moroni 10]]`) and avoids `:` characters in Markdown filenames. |
 | **Link standalone chapter references (e.g., Alma 32)** | `linkChaptersOnly` | `false` | `true` / `false`. Also links chapter-only references like `Alma 32` or `D&C 88` (ultra-short bare abbreviations like `Ex`, `AF`, `Mk`, `Lk`, `Jn`, `Mt` still require `[[...]]`). |
+
+> **Verse vs. Chapter Pages (Tip Before Building a Large Graph):**
+> Decide early whether you want one Logseq page per verse (`verse`, default) or one page per chapter (`chapter`). Because **Gospel Library: Reformat All Scripture Links on Current Page** updates one page at a time, switching formats across hundreds of past journal pages later takes manual work. Choosing `chapter` (`[[Moroni 10]]:3-5`) prevents overlapping references like `Moroni 10:4` and `Moroni 10:3-5` from splitting across separate Linked References pages, and it pairs especially well with `linkChaptersOnly: true` (`[[Alma 32]]`) so chapter-only and verse-level notes gather on the same page.
 
 ---
 
@@ -105,7 +119,7 @@ When you type an abbreviated bracket link like `[[1 Ne. 3:7]]` and the plugin no
 ## 🔄 What Unlink & Reformat Do
 
 * **Unlink (`Gospel Library: Unlink Scriptures in Current Block(s)` / `Gospel Library: Unlink All Scriptures on Current Page` / Context Menu `Unlink Gospel Library Scriptures`):**
-  * Converts linked scriptures (both hybrid `[[Ref]] [📖](url)` and direct `[Ref](url)` whose label is a scripture reference or DB UUID) back into plain, unbracketed canonical text (e.g., `1 Nephi 3:7`).
+  * Converts linked scriptures (both hybrid `[[Ref]] [📖](url)` and direct `[Ref](url)` whose label is a scripture reference) back into plain, unbracketed text (e.g., `1 Nephi 3:7`).
   * Preserves custom prose links such as `[Nephi's courage](https://www.churchofjesuschrist.org/...)`.
   * Does **not** delete any pages.
   * When `autoLinkOnEdit` is enabled and `triggerMode` is `"smart"` or `"all"`, unlinking automatically adds `scripture-link:: false` to the block (using native block properties in DB graphs or property text in Markdown graphs) so it does not immediately re-link on edit. In `"brackets"` mode, plain text does not re-trigger, so no opt-out property is added.
@@ -117,10 +131,12 @@ When you type an abbreviated bracket link like `[[1 Ne. 3:7]]` and the plugin no
 
 ## 🗄️ Logseq DB vs. Markdown Graph Compatibility
 
+Logseq **Markdown** and **Logseq DB** graphs are both supported. **Org-mode** graphs and Org-mode blocks are skipped safely and are not yet supported in v1.0.
+
 | Feature / Behavior | Logseq Markdown Graphs | Logseq DB Graphs |
 | :--- | :--- | :--- |
 | **`/` Namespaces (`[[Scriptures/1 Nephi 3:7]]` or `nodePrefix: "Scriptures/"`)** | **Supported (Markdown-only):** Creates hierarchical namespace pages on disk. | **Not recommended:** Logseq DB restricts/deprecates `/` page hierarchies and can throw errors when creating slash-prefixed pages inline. Leave `nodePrefix` blank (or use a non-slash prefix like `"Scripture - "`) and organize with DB tags/Library instead. |
-| **Colon `:` in Verse Node Names (`[[1 Nephi 3:7]]`)** | URL-encoded in filenames (`1 Nephi 3%3A7.md`). Set **Zettelkasten Node Granularity** to `"chapter"` (`[[1 Nephi 3]]:7`) if you prefer clean filenames. | Stored directly in SQLite (no filename restrictions). `"chapter"` granularity is still great if you want overlapping verse ranges (`Moroni 10:4` & `10:3-5`) to converge in Linked References. |
+| **Colon `:` in Verse Node Names (`[[1 Nephi 3:7]]`)** | URL-encoded in filenames (`1 Nephi 3%3A7.md`). Set **Group Scripture Pages by Verse or Chapter** to `"chapter"` (`[[1 Nephi 3]]:7`) if you prefer clean filenames. | Stored directly in SQLite (no filename restrictions). `"chapter"` granularity is still great if you want overlapping verse ranges (`Moroni 10:4` & `10:3-5`) to converge in Linked References. |
 | **Internal Page References** | Stored as `[[Page Name]]`. | Stored as `[[<uuid>]]`—resolved transparently to canonical titles on link/unlink/reformat while keeping native `[[<uuid>]]` references intact. |
 | **Opt-Out Marker (`scripture-link:: false`)** | Stored as a `scripture-link:: false` line in the block's Markdown. | Stored as a native DB block property via `upsertBlockProperty`. |
 | **Orphan-Page Cleanup** | Supported (moves empty intermediate pages to Recycle Bin). | Supported (moves empty intermediate pages to Recycle Bin). |
@@ -136,18 +152,29 @@ When you type an abbreviated bracket link like `[[1 Ne. 3:7]]` and the plugin no
 
 ## ❓ Troubleshooting & FAQ
 
+* **Nothing happened when I typed `1 Nephi 3:7`!**
+  By default, **Scripture Trigger Mode** is set to `brackets`, so only references wrapped in `[[...]]` (like `[[1 Nephi 3:7]]` or `[[1 Ne. 3:7]]`) link automatically when you press `Enter` or exit the block. To link unbracketed scriptures automatically as you type, open Plugin Settings and switch **Scripture Trigger Mode** to `smart`—or press `Ctrl+Alt+S` (`Cmd+Option+S` on macOS) inside any block to link unbracketed scriptures on demand.
+* **How do I open Plugin Settings or the Command Palette?**
+  * **Plugin Settings:** Click the `...` menu in the top-right corner of Logseq → **Plugins** → click the gear icon (`⚙️`) next to **Gospel Library Scripture Auto-Linker**.
+  * **Command Palette:** Press `Ctrl+Shift+P` (Windows/Linux) or `Cmd+Shift+P` (macOS), then type `Gospel Library` to filter all commands from this plugin.
+* **Does this work on Logseq Mobile (iPhone/Android)?**
+  Logseq's mobile app does not run plugins, so scripture links are not added while you type on your phone. Instead, wrap references in `[[...]]` (e.g., `[[1 Ne. 3:7]]`) on mobile. When your notes sync to Desktop, synced blocks are left untouched in the background until you edit and exit them, or open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and run **Gospel Library: Scan & Link Bracketed Scriptures in Recent Journals (7 Days)** or **Gospel Library: Link Bracketed Scriptures on Current Page**. Generated `https://` links open the Gospel Library app directly on iOS and Android when installed.
+* **Will this modify or delete my existing notes?**
+  No existing notes are changed in the background without your action—auto-linking only runs when you finish editing a block or manually run a command. When an abbreviated trigger like `[[1 Ne. 3:7]]` is standardized to `[[1 Nephi 3:7]]`, any empty, unreferenced intermediate page is moved to Logseq's **Recycle Bin** (never permanently deleted), and pages with any content, properties, or references are never touched. **Unlink** never deletes any pages.
 * **How do I undo a link (`Ctrl+Z` / `Cmd+Z`)?**
-  Press `Ctrl+Z` (or `Cmd+Z` on macOS) to revert the block text. In `"smart"` or `"all"` modes, exiting a `Ctrl+Z`-reverted block will re-link it on the next edit unless you use **Unlink** (which adds `scripture-link:: false`). If an empty intermediate abbreviation page was moved to the Recycle Bin, you can restore it from Logseq's Recycle Bin if needed.
+  Press `Ctrl+Z` (or `Cmd+Z` on macOS) to revert the block text. In **`brackets` mode**, pressing `Ctrl+Z` restores `[[1 Nephi 3:7]]`, which will re-link if you edit and exit the block again—use **Unlink** to revert it to plain text, or add `scripture-link:: false` to the block to keep a plain `[[...]]` page link. In `"smart"` or `"all"` modes, exiting a `Ctrl+Z`-reverted block will also re-link it on the next edit unless you use **Unlink** (which adds `scripture-link:: false`). If an empty intermediate abbreviation page was moved to the Recycle Bin, you can restore it from Logseq's Recycle Bin if needed.
 * **Why won't a block link anymore?**
   Check if the block has `scripture-link:: false` (automatically added when unlinking in `"smart"` or `"all"` mode). Removing that property re-enables linking on the block.
 * **Why didn't `Mor.` link?**
   `Mor.` is intentionally omitted because it is ambiguous between `Mormon` and `Moroni`. Use `Morm.` or `Moro.` instead.
-* **Why didn't bare text link when I ran the page-level command?**
-  If you ran **Gospel Library: Link Bracketed Scriptures on Current Page**, only `[[...]]` references are linked. Use **Gospel Library: Link All Scriptures on Current Page (Smart)** for unbracketed references across a page, or `Ctrl+Alt+S` / `/Link Scriptures to Gospel Library` for individual blocks.
+* **Why didn't unbracketed scriptures (like `1 Nephi 3:7`) link when I ran the page command?**
+  If you opened the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and ran **Gospel Library: Link Bracketed Scriptures on Current Page**, only `[[...]]` references are linked. Use **Gospel Library: Link All Scriptures on Current Page (Smart)** for unbracketed references across a page, or `Ctrl+Alt+S` (`Cmd+Option+S` on macOS) / `/Link Scriptures to Gospel Library` for individual blocks.
 * **Why did `[[Scriptures/John 1:1]]` throw an error in Logseq DB?**
   Logseq DB treats `/` as a restricted structural hierarchy delimiter and does not support Markdown-style `/` page namespaces cleanly. In DB graphs, use `[[John 1:1]]` without a `/` prefix (or use a non-slash `nodePrefix` like `"Scripture - "`).
+* **Will pasting a Gospel Library URL conflict with URL-title plugins (like `logseq-automatic-url-title`)?**
+  If you also use a plugin that fetches webpage titles for pasted URLs, both plugins may try to format a pasted `churchofjesuschrist.org` link. To avoid a tug-of-war, exclude `churchofjesuschrist.org` in your URL-title plugin's settings, or turn off **Automatically convert pasted Gospel Library URLs** in this plugin's settings if you prefer your URL-title plugin.
 * **How do I remap `Ctrl+Alt+S` / `Cmd+Option+S`?**
-  Go to Logseq **Settings → Keymap**, search for `Gospel Library: Link Scriptures in Current Block(s)`, and bind your preferred shortcut. *(Note: `Ctrl+Shift+S` is reserved by Logseq for strikethrough `~~~~`.)*
+  Go to Logseq **Settings → Keymap**, search for `Gospel Library: Link Scriptures in Current Block(s)`, and bind your preferred shortcut. *(Note: `Ctrl+Shift+S` is reserved by Logseq for strikethrough `~~~~`, and Windows users on European `AltGr` keyboard layouts—such as Polish `AltGr+S` → `ś`—can remap or unbind `Ctrl+Alt+S` here.)*
 
 ---
 
@@ -160,14 +187,14 @@ When you type an abbreviated bracket link like `[[1 Ne. 3:7]]` and the plugin no
 ## 📦 Installation
 
 ### From the Logseq Marketplace (Recommended)
-1. Open Logseq and go to **Plugins** → **Marketplace**.
+1. Open Logseq, click the `...` menu in the top-right corner, and go to **Plugins** → **Marketplace**.
 2. Search for **Gospel Library Scripture Auto-Linker**.
 3. Click **Install**.
 
 ### Manual Installation
 1. Download the latest `logseq-scripture-linker.zip` from the [Releases](https://github.com/theThirdBeach/logseq-scripture-linker/releases) page and unzip it into a local folder.
 2. In Logseq, enable **Developer mode** in **Settings → Advanced**.
-3. Open **Plugins → Load unpacked plugin** and select the unzipped folder.
+3. Click the `...` menu in the top-right corner → **Plugins** → **Load unpacked plugin** and select the unzipped folder.
 
 ---
 

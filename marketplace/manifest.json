@@ -1,6 +1,6 @@
 {
   "title": "Gospel Library Scripture Auto-Linker",
-  "description": "Automatically converts [[1 Nephi 3:7]], pasted Gospel Library URLs, and Latter-day Saint (LDS) scripture references into Logseq Zettelkasten nodes and Gospel Library deep links with exact verse highlighting.",
+  "description": "Automatically turns [[1 Nephi 3:7]], pasted Gospel Library URLs, and scripture references into linked Logseq pages and clickable Gospel Library links that jump straight to and highlight the exact verse.",
   "author": "theThirdBeach",
   "repo": "theThirdBeach/logseq-scripture-linker",
   "icon": "./icon.svg",

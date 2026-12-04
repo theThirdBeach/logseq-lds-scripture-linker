@@ -57,12 +57,12 @@
     { canonical: "Joshua", volume: "ot", slug: "josh", chapters: 24, aliases: ["Joshua", "Josh"] },
     { canonical: "Judges", volume: "ot", slug: "judg", chapters: 21, aliases: ["Judges", "Judg"] },
     { canonical: "Ruth", volume: "ot", slug: "ruth", chapters: 4, aliases: ["Ruth"] },
-    { canonical: "1 Samuel", volume: "ot", slug: "1-sam", chapters: 31, aliases: ["1 Samuel", "1 Sam", "1st Samuel", "1st Sam", "First Samuel", "I Samuel", "1Sam"] },
-    { canonical: "2 Samuel", volume: "ot", slug: "2-sam", chapters: 24, aliases: ["2 Samuel", "2 Sam", "2nd Samuel", "2nd Sam", "Second Samuel", "II Samuel", "2Sam"] },
-    { canonical: "1 Kings", volume: "ot", slug: "1-kgs", chapters: 22, aliases: ["1 Kings", "1 Kgs", "1st Kings", "1st Kgs", "First Kings", "I Kings", "1Kgs"] },
-    { canonical: "2 Kings", volume: "ot", slug: "2-kgs", chapters: 25, aliases: ["2 Kings", "2 Kgs", "2nd Kings", "2nd Kgs", "Second Kings", "II Kings", "2Kgs"] },
-    { canonical: "1 Chronicles", volume: "ot", slug: "1-chr", chapters: 29, aliases: ["1 Chronicles", "1 Chr", "1 Chron", "1st Chronicles", "1st Chr", "First Chronicles", "I Chronicles", "1Chr"] },
-    { canonical: "2 Chronicles", volume: "ot", slug: "2-chr", chapters: 36, aliases: ["2 Chronicles", "2 Chr", "2 Chron", "2nd Chronicles", "2nd Chr", "Second Chronicles", "II Chronicles", "2Chr"] },
+    { canonical: "1 Samuel", volume: "ot", slug: "1-sam", chapters: 31, aliases: ["1 Samuel", "1 Sam", "1st Samuel", "1st Sam", "First Samuel", "I Samuel", "I Sam", "1Sam"] },
+    { canonical: "2 Samuel", volume: "ot", slug: "2-sam", chapters: 24, aliases: ["2 Samuel", "2 Sam", "2nd Samuel", "2nd Sam", "Second Samuel", "II Samuel", "II Sam", "2Sam"] },
+    { canonical: "1 Kings", volume: "ot", slug: "1-kgs", chapters: 22, aliases: ["1 Kings", "1 Kgs", "1st Kings", "1st Kgs", "First Kings", "I Kings", "I Kgs", "1Kgs"] },
+    { canonical: "2 Kings", volume: "ot", slug: "2-kgs", chapters: 25, aliases: ["2 Kings", "2 Kgs", "2nd Kings", "2nd Kgs", "Second Kings", "II Kings", "II Kgs", "2Kgs"] },
+    { canonical: "1 Chronicles", volume: "ot", slug: "1-chr", chapters: 29, aliases: ["1 Chronicles", "1 Chr", "1 Chron", "1st Chronicles", "1st Chr", "First Chronicles", "I Chronicles", "I Chr", "1Chr"] },
+    { canonical: "2 Chronicles", volume: "ot", slug: "2-chr", chapters: 36, aliases: ["2 Chronicles", "2 Chr", "2 Chron", "2nd Chronicles", "2nd Chr", "Second Chronicles", "II Chronicles", "II Chr", "2Chr"] },
     { canonical: "Ezra", volume: "ot", slug: "ezra", chapters: 10, aliases: ["Ezra"] },
     { canonical: "Nehemiah", volume: "ot", slug: "neh", chapters: 13, aliases: ["Nehemiah", "Neh"] },
     { canonical: "Esther", volume: "ot", slug: "esth", chapters: 10, aliases: ["Esther", "Esth"] },
@@ -96,25 +96,25 @@
     { canonical: "John", volume: "nt", slug: "john", chapters: 21, aliases: ["John", "Jn"] },
     { canonical: "Acts", volume: "nt", slug: "acts", chapters: 28, aliases: ["Acts"] },
     { canonical: "Romans", volume: "nt", slug: "rom", chapters: 16, aliases: ["Romans", "Rom"] },
-    { canonical: "1 Corinthians", volume: "nt", slug: "1-cor", chapters: 16, aliases: ["1 Corinthians", "1 Cor", "1st Corinthians", "1st Cor", "First Corinthians", "I Corinthians", "1Cor"] },
-    { canonical: "2 Corinthians", volume: "nt", slug: "2-cor", chapters: 13, aliases: ["2 Corinthians", "2 Cor", "2nd Corinthians", "2nd Cor", "Second Corinthians", "II Corinthians", "2Cor"] },
+    { canonical: "1 Corinthians", volume: "nt", slug: "1-cor", chapters: 16, aliases: ["1 Corinthians", "1 Cor", "1st Corinthians", "1st Cor", "First Corinthians", "I Corinthians", "I Cor", "1Cor"] },
+    { canonical: "2 Corinthians", volume: "nt", slug: "2-cor", chapters: 13, aliases: ["2 Corinthians", "2 Cor", "2nd Corinthians", "2nd Cor", "Second Corinthians", "II Corinthians", "II Cor", "2Cor"] },
     { canonical: "Galatians", volume: "nt", slug: "gal", chapters: 6, aliases: ["Galatians", "Gal"] },
     { canonical: "Ephesians", volume: "nt", slug: "eph", chapters: 6, aliases: ["Ephesians", "Eph"] },
     { canonical: "Philippians", volume: "nt", slug: "philip", chapters: 4, aliases: ["Philippians", "Philip", "Phil", "Php"] },
     { canonical: "Colossians", volume: "nt", slug: "col", chapters: 4, aliases: ["Colossians", "Col"] },
-    { canonical: "1 Thessalonians", volume: "nt", slug: "1-thes", chapters: 5, aliases: ["1 Thessalonians", "1 Thes", "1 Thess", "1st Thessalonians", "1st Thes", "First Thessalonians", "I Thessalonians", "1Thes"] },
-    { canonical: "2 Thessalonians", volume: "nt", slug: "2-thes", chapters: 3, aliases: ["2 Thessalonians", "2 Thes", "2 Thess", "2nd Thessalonians", "2nd Thes", "Second Thessalonians", "II Thessalonians", "2Thes"] },
-    { canonical: "1 Timothy", volume: "nt", slug: "1-tim", chapters: 6, aliases: ["1 Timothy", "1 Tim", "1st Timothy", "1st Tim", "First Timothy", "I Timothy", "1Tim"] },
-    { canonical: "2 Timothy", volume: "nt", slug: "2-tim", chapters: 4, aliases: ["2 Timothy", "2 Tim", "2nd Timothy", "2nd Tim", "Second Timothy", "II Timothy", "2Tim"] },
+    { canonical: "1 Thessalonians", volume: "nt", slug: "1-thes", chapters: 5, aliases: ["1 Thessalonians", "1 Thes", "1 Thess", "1st Thessalonians", "1st Thes", "First Thessalonians", "I Thessalonians", "I Thes", "1Thes"] },
+    { canonical: "2 Thessalonians", volume: "nt", slug: "2-thes", chapters: 3, aliases: ["2 Thessalonians", "2 Thes", "2 Thess", "2nd Thessalonians", "2nd Thes", "Second Thessalonians", "II Thessalonians", "II Thes", "2Thes"] },
+    { canonical: "1 Timothy", volume: "nt", slug: "1-tim", chapters: 6, aliases: ["1 Timothy", "1 Tim", "1st Timothy", "1st Tim", "First Timothy", "I Timothy", "I Tim", "1Tim"] },
+    { canonical: "2 Timothy", volume: "nt", slug: "2-tim", chapters: 4, aliases: ["2 Timothy", "2 Tim", "2nd Timothy", "2nd Tim", "Second Timothy", "II Timothy", "II Tim", "2Tim"] },
     { canonical: "Titus", volume: "nt", slug: "titus", chapters: 3, aliases: ["Titus", "Tit"] },
     { canonical: "Philemon", volume: "nt", slug: "philem", chapters: 1, aliases: ["Philemon", "Philem", "Phlm", "Phm"] },
     { canonical: "Hebrews", volume: "nt", slug: "heb", chapters: 13, aliases: ["Hebrews", "Heb"] },
     { canonical: "James", volume: "nt", slug: "james", chapters: 5, aliases: ["James", "Jas"] },
-    { canonical: "1 Peter", volume: "nt", slug: "1-pet", chapters: 5, aliases: ["1 Peter", "1 Pet", "1st Peter", "1st Pet", "First Peter", "I Peter", "1Pet"] },
-    { canonical: "2 Peter", volume: "nt", slug: "2-pet", chapters: 3, aliases: ["2 Peter", "2 Pet", "2nd Peter", "2nd Pet", "Second Peter", "II Peter", "2Pet"] },
-    { canonical: "1 John", volume: "nt", slug: "1-jn", chapters: 5, aliases: ["1 John", "1 Jn", "1st John", "1st Jn", "First John", "I John", "1Jn"] },
-    { canonical: "2 John", volume: "nt", slug: "2-jn", chapters: 1, aliases: ["2 John", "2 Jn", "2nd John", "2nd Jn", "Second John", "II John", "2Jn"] },
-    { canonical: "3 John", volume: "nt", slug: "3-jn", chapters: 1, aliases: ["3 John", "3 Jn", "3rd John", "3rd Jn", "Third John", "III John", "3Jn"] },
+    { canonical: "1 Peter", volume: "nt", slug: "1-pet", chapters: 5, aliases: ["1 Peter", "1 Pet", "1st Peter", "1st Pet", "First Peter", "I Peter", "I Pet", "1Pet"] },
+    { canonical: "2 Peter", volume: "nt", slug: "2-pet", chapters: 3, aliases: ["2 Peter", "2 Pet", "2nd Peter", "2nd Pet", "Second Peter", "II Peter", "II Pet", "2Pet"] },
+    { canonical: "1 John", volume: "nt", slug: "1-jn", chapters: 5, aliases: ["1 John", "1 Jn", "1st John", "1st Jn", "First John", "First Jn", "I John", "I Jn", "1Jn"] },
+    { canonical: "2 John", volume: "nt", slug: "2-jn", chapters: 1, aliases: ["2 John", "2 Jn", "2nd John", "2nd Jn", "Second John", "Second Jn", "II John", "II Jn", "2Jn"] },
+    { canonical: "3 John", volume: "nt", slug: "3-jn", chapters: 1, aliases: ["3 John", "3 Jn", "3rd John", "3rd Jn", "Third John", "Third Jn", "III John", "III Jn", "3Jn"] },
     { canonical: "Jude", volume: "nt", slug: "jude", chapters: 1, aliases: ["Jude"] },
     { canonical: "Revelation", volume: "nt", slug: "rev", chapters: 22, aliases: ["Revelation", "Rev", "Revelations"] }
   ];
@@ -124,10 +124,10 @@
   // Ordinary words, first names, and short abbreviations that require a second clue in "smart" mode
   const AMBIGUOUS_ALIASES = new Set([
     "mark", "john", "james", "luke", "ruth", "daniel", "amos", "joel", "jude", "titus",
-    "moses", "jacob", "esther", "job", "acts", "numbers", "song", "ex", "dan", "jon",
-    "mic", "mal", "mat", "mt", "mk", "lk", "jn", "rom", "gal", "col", "tit", "rev",
+    "moses", "jacob", "esther", "job", "acts", "numbers", "song", "judges", "ex", "dan", "jon",
+    "mic", "mal", "matt", "mat", "mt", "mk", "lk", "jn", "rom", "gal", "col", "tit", "rev",
     "gen", "gn", "num", "esth", "prov", "lam", "hos", "hab", "hag", "af", "od", "eth",
-    "hel", "mos", "jac", "jar", "abr", "php", "phil", "heb", "jas", "nah", "zeph",
+    "hel", "mos", "jac", "jar", "abr", "philip", "php", "phil", "heb", "jas", "nah", "zeph",
     "zech", "obad", "ps", "psa", "ecc", "eccl", "isa", "jer", "ezek", "eze", "neh", "josh",
     "judg", "lev", "deut", "deu", "dt", "exod", "eph", "morm", "moro", "dc"
   ]);
@@ -184,7 +184,7 @@
   // Prevent comma verse lists (e.g. "Mos. 2:17, 1 Nephi 3:7" or "1 Nephi 3:1 - 2 Nephi 2:25")
   // from greedily consuming the leading digit of a numbered book or chapter:verse ref.
   const NUMBERED_BOOK_LOOKAHEAD =
-    "(?![a-zA-Z]|\\s*:|\\s+(?:Nephi|Ne|Samuel|Sam|Kings|Kgs|Chronicles|Chron|Chr|Corinthians|Cor|Thessalonians|Thess|Thes|Timothy|Tim|Peter|Pet|John|Jn)\\b)";
+    "(?![\\da-zA-Z]|\\s*:|\\s+(?:Nephi|Ne|Samuel|Sam|Kings|Kgs|Chronicles|Chron|Chr|Corinthians|Cor|Thessalonians|Thess|Thes|Timothy|Tim|Peter|Pet|John|Jn)\\b)";
   const VERSE_LIST_PATTERN =
     `\\d+(?:\\s*[\\-—–]\\s*\\d+${NUMBERED_BOOK_LOOKAHEAD})?(?:\\s*,\\s*\\d+${NUMBERED_BOOK_LOOKAHEAD}(?:\\s*[\\-—–]\\s*\\d+${NUMBERED_BOOK_LOOKAHEAD})?)*`;
 
@@ -195,7 +195,11 @@
 
   function sanitizeIcon(icon) {
     const raw = typeof icon === "string" ? icon : "";
-    return raw.replace(/[\[\]]/g, "").trim() || "📖";
+    return raw.replace(/[\[\]\r\n]/g, "").trim() || "📖";
+  }
+
+  function sanitizeNodePrefix(prefix) {
+    return typeof prefix === "string" ? prefix.replace(/[\[\]\r\n]/g, "") : "";
   }
 
   /**
@@ -276,11 +280,35 @@
     return false;
   }
 
+  function parseUrlVerseToken(token) {
+    const trimmed = token.trim();
+    const rangeMatch = trimmed.match(/^p(\d+)-p?(\d+)$/i);
+    if (rangeMatch) {
+      const start = rangeMatch[1];
+      const end = rangeMatch[2];
+      if (hasInvalidNumberFormat(start) || hasInvalidNumberFormat(end) || Number(end) < Number(start)) {
+        return { invalid: true, value: null };
+      }
+      if (Number(start) === Number(end)) {
+        return { invalid: false, value: String(Number(start)) };
+      }
+      return { invalid: false, value: `${Number(start)}-${Number(end)}` };
+    }
+    const singleMatch = trimmed.match(/^p(\d+)$/i);
+    if (singleMatch) {
+      if (hasInvalidNumberFormat(singleMatch[1])) {
+        return { invalid: true, value: null };
+      }
+      return { invalid: false, value: String(Number(singleMatch[1])) };
+    }
+    return { invalid: false, value: null };
+  }
+
   /**
-   * Reconstructs a canonical scripture reference from a Gospel Library URL.
-   * Used when unlinking/reformatting Logseq DB UUID wikilinks whose label is a UUID.
+   * Parses a Gospel Library scripture URL into structured metadata,
+   * preserving whether the URL is chapter-only (e.g. Articles of Faith landing page).
    */
-  function parseGospelLibraryUrl(url) {
+  function parseGospelLibraryUrlDetails(url) {
     if (!url || typeof url !== "string") return null;
     const match = url.match(
       /(?:https?:\/\/(?:www\.)?churchofjesuschrist\.org\/study\/scriptures|gospellibrary:\/\/content\/scriptures)\/([^/?#]+)\/([^/?#]+)\/(\d+)\/?(?:\?([^#]*))?(?:#([^#\s]*))?$/i
@@ -290,42 +318,77 @@
     const book = VOLUME_SLUG_MAP.get(`${match[1].toLowerCase()}/${match[2].toLowerCase()}`);
     if (!book) return null;
 
-    const chapter = match[3];
+    const rawChapter = match[3];
+    if (hasInvalidNumberFormat(rawChapter)) return null;
+    const chapter = String(Number(rawChapter));
     const query = match[4] || "";
     const fragment = match[5] || "";
     const idMatch = query.match(/(?:^|&)id=([^&]+)/i);
-    if (book.noVerses) {
-      return `${book.canonical} ${chapter}`;
-    }
 
-    let verses = "";
+    let rawId = null;
     if (idMatch) {
-      const rawId = decodeURIComponent(idMatch[1]);
-      verses = rawId
-        .split(",")
-        .map((part) => {
-          const rangeMatch = part.trim().match(/^p(\d+)-p(\d+)$/i);
-          if (rangeMatch) return `${rangeMatch[1]}-${rangeMatch[2]}`;
-          const singleMatch = part.trim().match(/^p(\d+)$/i);
-          if (singleMatch) return singleMatch[1];
-          return null;
-        })
-        .filter(Boolean)
-        .join(", ");
-    }
-
-    if (!verses && fragment) {
-      const fragRange = fragment.trim().match(/^p(\d+)-p(\d+)$/i);
-      const fragSingle = fragment.trim().match(/^p(\d+)$/i);
-      if (fragRange) {
-        verses = `${fragRange[1]}-${fragRange[2]}`;
-      } else if (fragSingle) {
-        verses = fragSingle[1];
+      try {
+        rawId = decodeURIComponent(idMatch[1]);
+      } catch (_) {
+        return null;
       }
     }
 
-    if (!verses) return `${book.canonical} ${chapter}`;
-    return `${book.canonical} ${chapter}:${verses}`;
+    if (book.noVerses) {
+      return {
+        book,
+        chapter,
+        verses: null,
+        refStr: `${book.canonical} ${chapter}`,
+        isChapterOnly: true
+      };
+    }
+
+    let verses = "";
+    if (rawId !== null) {
+      const parsedParts = [];
+      for (const part of rawId.split(",")) {
+        const parsed = parseUrlVerseToken(part);
+        if (parsed.invalid) return null;
+        if (parsed.value) parsedParts.push(parsed.value);
+      }
+      verses = parsedParts.join(", ");
+    }
+
+    if (!verses && fragment) {
+      const parsedFrag = parseUrlVerseToken(fragment);
+      if (parsedFrag.invalid) return null;
+      if (parsedFrag.value) {
+        verses = parsedFrag.value;
+      }
+    }
+
+    if (!verses) {
+      return {
+        book,
+        chapter,
+        verses: null,
+        refStr: `${book.canonical} ${chapter}`,
+        isChapterOnly: true
+      };
+    }
+
+    return {
+      book,
+      chapter,
+      verses,
+      refStr: `${book.canonical} ${chapter}:${verses}`,
+      isChapterOnly: false
+    };
+  }
+
+  /**
+   * Reconstructs a canonical scripture reference from a Gospel Library URL.
+   * Used when unlinking/reformatting Logseq DB UUID wikilinks whose label is a UUID.
+   */
+  function parseGospelLibraryUrl(url) {
+    const details = parseGospelLibraryUrlDetails(url);
+    return details ? details.refStr : null;
   }
 
   /**
@@ -385,7 +448,7 @@
     const linkStyle = options.linkStyle || "hybrid";
     const lang = sanitizeLang(options.lang);
     const useAppProtocol = Boolean(options.useAppProtocol);
-    const nodePrefix = typeof options.nodePrefix === "string" ? options.nodePrefix : "";
+    const nodePrefix = sanitizeNodePrefix(options.nodePrefix);
     const nodeGranularity = options.nodeGranularity === "chapter" ? "chapter" : "verse";
     const triggerMode = options.triggerMode || "brackets";
 
@@ -456,7 +519,7 @@
       /`[^`\n]+`/g,
       /\{\{[\s\S]*?\}\}/g,
       /#\+BEGIN_(?:QUERY|SRC|QUOTE|EXAMPLE|EXPORT|COMMENT)\b[\s\S]*?#\+END_(?:QUERY|SRC|QUOTE|EXAMPLE|EXPORT|COMMENT)\b/gi,
-      /^[ \t]*[A-Za-z0-9_-]+::.*$/gm,
+      /^[ \t]*[A-Za-z0-9_.-]+::.*$/gm,
       /<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^>]*)?\/?>/g,
       /#\[\[[^\]]+\]\]/g
     ];
@@ -620,7 +683,8 @@
   const CONTINUATION_PATTERN = `(?:\\s*;\\s*\\d+:${VERSE_LIST_PATTERN})+`;
 
   function buildInlineScriptureRegex(nodePrefix) {
-    const prefixPart = nodePrefix ? `(${escapeRegex(nodePrefix)})?` : "((?!))?";
+    const cleanPrefix = sanitizeNodePrefix(nodePrefix);
+    const prefixPart = cleanPrefix ? `(${escapeRegex(cleanPrefix)})?` : "((?!))?";
     return new RegExp(
       `(\\[\\[\\s*)?${prefixPart}(${BOOK_PATTERN})\\s+(?:` +
         `(\\d+):(\\d+)\\s*[\\-—–]\\s*(\\d+):(\\d+)` +
@@ -739,7 +803,7 @@
     }
 
     const triggerMode = options.triggerMode || "brackets";
-    const nodePrefix = typeof options.nodePrefix === "string" ? options.nodePrefix : "";
+    const nodePrefix = sanitizeNodePrefix(options.nodePrefix);
     const inlineRegex = nodePrefix ? buildInlineScriptureRegex(nodePrefix) : DEFAULT_INLINE_SCRIPTURE_REGEX;
     const protectedRanges = getProtectedRanges(text, true);
     const hasUnambiguousInBlock =
@@ -1136,10 +1200,43 @@
   );
 
   function stripNodePrefix(cleanTarget, nodePrefix) {
-    if (typeof nodePrefix === "string" && nodePrefix.length > 0 && cleanTarget.startsWith(nodePrefix)) {
-      return cleanTarget.slice(nodePrefix.length).trim();
+    const p = sanitizeNodePrefix(nodePrefix);
+    if (p.length > 0 && cleanTarget.slice(0, p.length).toLowerCase() === p.toLowerCase()) {
+      return cleanTarget.slice(p.length).trim();
     }
     return cleanTarget.split("/").pop().trim();
+  }
+
+  function isAllowedPrefixedBoundary(unmatchedPrefix) {
+    return unmatchedPrefix === "" || /[^a-z0-9\s]\s*$/.test(unmatchedPrefix);
+  }
+
+  function matchPrefixedLeafToUrlDetails(leaf, details, isChapterGranularity) {
+    if (!details) return null;
+    const expectedBase = isChapterGranularity
+      ? `${details.book.canonical} ${details.chapter}`
+      : details.refStr;
+    const lowerLeaf = leaf.toLowerCase();
+    const lowerBase = expectedBase.toLowerCase();
+    if (lowerLeaf.endsWith(lowerBase)) {
+      const unmatchedPrefix = lowerLeaf.slice(0, lowerLeaf.length - lowerBase.length);
+      if (isAllowedPrefixedBoundary(unmatchedPrefix)) {
+        return expectedBase;
+      }
+    }
+    if (!isChapterGranularity && !details.isChapterOnly) {
+      const idx = lowerLeaf.lastIndexOf(lowerBase);
+      if (idx !== -1) {
+        const unmatchedPrefix = lowerLeaf.slice(0, idx);
+        if (isAllowedPrefixedBoundary(unmatchedPrefix)) {
+          const candidate = leaf.slice(idx);
+          if (parseReference(candidate)) {
+            return candidate;
+          }
+        }
+      }
+    }
+    return null;
   }
 
   function reconstructChapGranRef(parsedFromUrl, chapGranVerses) {
@@ -1153,7 +1250,8 @@
    * Strips Gospel Library links (both hybrid `[[Ref]] [📖](url)` and direct `[Ref](url)`)
    * back to plain canonical scripture text, preserving protected code/macro/property regions
    * and custom prose links whose label is neither a scripture reference nor a UUID.
-   * Falls back to parsing the Gospel Library URL when Logseq DB stores the wikilink as a UUID.
+   * Falls back to parsing the Gospel Library URL when Logseq DB stores the wikilink as a UUID
+   * or when a non-slash nodePrefix has changed or been cleared.
    */
   function unlinkScripturesInText(text, options = {}) {
     if (!text || typeof text !== "string") {
@@ -1198,27 +1296,45 @@
             replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
             return `${leaf}:${chapGranVerses}`;
           }
+          const details = parseGospelLibraryUrlDetails(chapGranUrl);
+          const matched = matchPrefixedLeafToUrlDetails(leaf, details, true);
+          if (matched) {
+            count++;
+            replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
+            return `${matched}:${chapGranVerses}`;
+          }
           return fullMatch;
         }
         if (hybridTarget !== undefined) {
           const cleanTarget = hybridTarget.trim();
           const leaf = stripNodePrefix(cleanTarget, options.nodePrefix);
           if (UUID_REGEX.test(leaf)) {
+            const parsedFromUrl = parseGospelLibraryUrl(hybridUrl);
+            if (!parsedFromUrl) return fullMatch;
             count++;
             replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
-            return parseGospelLibraryUrl(hybridUrl) || leaf;
+            return parsedFromUrl;
           }
           if (parseReference(leaf, { allowSingleChapterShorthand: true })) {
             count++;
             replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
             return leaf;
           }
+          const details = parseGospelLibraryUrlDetails(hybridUrl);
+          const matched = matchPrefixedLeafToUrlDetails(leaf, details, false);
+          if (matched) {
+            count++;
+            replacedPages.push({ rawTarget: cleanTarget, newTarget: null });
+            return matched;
+          }
           return fullMatch;
         }
         const trimmedLabel = directLabel.trim();
         if (UUID_REGEX.test(trimmedLabel)) {
+          const parsedFromUrl = parseGospelLibraryUrl(directUrl);
+          if (!parsedFromUrl) return fullMatch;
           count++;
-          return parseGospelLibraryUrl(directUrl) || trimmedLabel;
+          return parsedFromUrl;
         }
         if (parseReference(trimmedLabel)) {
           count++;
@@ -1273,6 +1389,7 @@
 
         let oldTarget = null;
         let plainRef = null;
+        let chapterOnlyDetails = null;
 
         if (chapGranTarget !== undefined) {
           oldTarget = chapGranTarget.trim();
@@ -1281,42 +1398,97 @@
             const parsedFromUrl = parseGospelLibraryUrl(chapGranUrl);
             if (!parsedFromUrl) return fullMatch;
             plainRef = reconstructChapGranRef(parsedFromUrl, chapGranVerses);
-          } else {
+          } else if (parseReference(`${leaf}:${chapGranVerses}`, reformatOptions)) {
             plainRef = `${leaf}:${chapGranVerses}`;
+          } else {
+            const details = parseGospelLibraryUrlDetails(chapGranUrl);
+            const matched = matchPrefixedLeafToUrlDetails(leaf, details, true);
+            if (!matched) return fullMatch;
+            plainRef = `${matched}:${chapGranVerses}`;
           }
         } else if (hybridTarget !== undefined) {
           oldTarget = hybridTarget.trim();
           const leaf = stripNodePrefix(oldTarget, options.nodePrefix);
           if (UUID_REGEX.test(leaf)) {
-            plainRef = parseGospelLibraryUrl(hybridUrl);
-            if (!plainRef) return fullMatch;
+            const details = parseGospelLibraryUrlDetails(hybridUrl);
+            if (!details) return fullMatch;
+            if (details.isChapterOnly) {
+              if (!isValidChapter(details.book, Number(details.chapter))) return fullMatch;
+              chapterOnlyDetails = details;
+            } else {
+              plainRef = details.refStr;
+            }
           } else {
-            plainRef = leaf;
+            const directParsed = parseReference(leaf, { ...reformatOptions, allowSingleChapterShorthand: true });
+            const details = parseGospelLibraryUrlDetails(hybridUrl);
+            if (details && details.isChapterOnly && isValidChapter(details.book, Number(details.chapter))) {
+              const matched = matchPrefixedLeafToUrlDetails(leaf, details, false);
+              if (matched) {
+                chapterOnlyDetails = details;
+              }
+            }
+            if (!chapterOnlyDetails) {
+              if (directParsed) {
+                plainRef = leaf;
+              } else {
+                const matched = matchPrefixedLeafToUrlDetails(leaf, details, false);
+                if (!matched) return fullMatch;
+                plainRef = matched;
+              }
+            }
           }
         } else {
           const trimmedLabel = directLabel.trim();
           if (UUID_REGEX.test(trimmedLabel)) {
-            plainRef = parseGospelLibraryUrl(directUrl);
-            if (!plainRef) return fullMatch;
+            const details = parseGospelLibraryUrlDetails(directUrl);
+            if (!details) return fullMatch;
+            if (details.isChapterOnly) {
+              if (!isValidChapter(details.book, Number(details.chapter))) return fullMatch;
+              chapterOnlyDetails = details;
+            } else {
+              plainRef = details.refStr;
+            }
           } else {
-            plainRef = trimmedLabel;
+            const details = parseGospelLibraryUrlDetails(directUrl);
+            if (
+              details &&
+              details.isChapterOnly &&
+              isValidChapter(details.book, Number(details.chapter)) &&
+              trimmedLabel.toLowerCase() === `${details.book.canonical} ${details.chapter}`.toLowerCase()
+            ) {
+              chapterOnlyDetails = details;
+            } else {
+              plainRef = trimmedLabel;
+            }
           }
         }
 
-        const parsed = parseReference(plainRef, reformatOptions);
-        if (!parsed) {
-          return fullMatch;
+        let formatted;
+        if (chapterOnlyDetails) {
+          formatted = formatSingleReference(
+            chapterOnlyDetails.book,
+            chapterOnlyDetails.chapter,
+            null,
+            null,
+            null,
+            Boolean(oldTarget),
+            reformatOptions
+          );
+        } else {
+          const parsed = parseReference(plainRef, reformatOptions);
+          if (!parsed) {
+            return fullMatch;
+          }
+          formatted = formatSingleReference(
+            parsed.book,
+            parsed.chapter,
+            parsed.verses,
+            parsed.endChapter,
+            parsed.endVerse,
+            Boolean(oldTarget),
+            reformatOptions
+          );
         }
-
-        const formatted = formatSingleReference(
-          parsed.book,
-          parsed.chapter,
-          parsed.verses,
-          parsed.endChapter,
-          parsed.endVerse,
-          Boolean(oldTarget),
-          reformatOptions
-        );
 
         if (formatted.markdown === fullMatch) {
           return fullMatch;
@@ -1359,7 +1531,7 @@
   }
 
   const BARE_GOSPEL_URL_PATTERN =
-    "(?:https?:\\/\\/(?:www\\.)?churchofjesuschrist\\.org\\/study\\/scriptures\\/[^\\s<>\\[\\]()]+|gospellibrary:\\/\\/content\\/scriptures\\/[^\\s<>\\[\\]()]+)";
+    "(?:https?:\\/\\/(?:www\\.)?churchofjesuschrist\\.org\\/study\\/scriptures\\/[^\\s<>\\[\\]()\"'|^]+|gospellibrary:\\/\\/content\\/scriptures\\/[^\\s<>\\[\\]()\"'|^]+)";
 
   const SELF_LABELED_GOSPEL_LINK_REGEX = new RegExp(
     `\\[(${BARE_GOSPEL_URL_PATTERN})\\]\\((${BARE_GOSPEL_URL_PATTERN})\\)`,
@@ -1372,10 +1544,23 @@
   );
 
   function formatConvertedGospelUrl(rawUrl, convertOptions) {
-    const refStr = parseGospelLibraryUrl(rawUrl);
-    if (!refStr) return null;
+    const details = parseGospelLibraryUrlDetails(rawUrl);
+    if (!details) return null;
 
-    const parsed = parseReference(refStr, convertOptions);
+    if (details.isChapterOnly) {
+      if (!isValidChapter(details.book, Number(details.chapter))) return null;
+      return formatSingleReference(
+        details.book,
+        details.chapter,
+        null,
+        null,
+        null,
+        false,
+        convertOptions
+      );
+    }
+
+    const parsed = parseReference(details.refStr, convertOptions);
     if (!parsed) return null;
 
     return formatSingleReference(
@@ -1396,6 +1581,9 @@
    */
   function convertGospelLibraryUrlsInText(text, options = {}) {
     if (!text || typeof text !== "string") {
+      return { text, changed: false, count: 0, replacedPages: [] };
+    }
+    if (hasBlockOptOut(text)) {
       return { text, changed: false, count: 0, replacedPages: [] };
     }
 
@@ -1426,7 +1614,7 @@
         return fullMatch;
       }
 
-      const trailingMatch = urlBody.match(/[.,;:!?]+$/);
+      const trailingMatch = urlBody.match(/[.,;:!?"'_*~}^=|]+$/);
       const trailing = trailingMatch ? trailingMatch[0] : "";
       const rawUrl = trailing ? urlBody.slice(0, -trailing.length) : urlBody;
 
